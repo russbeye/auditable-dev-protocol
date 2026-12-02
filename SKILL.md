@@ -4,13 +4,12 @@ description: >-
   A binding 9-phase protocol for auditable AI-assisted development. It stakes one defended
   recommendation, logs each non-trivial decision and assumption with its confidence as it is made,
   and writes traceable artifacts: Problem Statement, Recommendation Brief, Pre-Mortem, live Decision
-  Log, Test Adversary doc, confidence-weighted PR summary, deployment risk statement. Trigger when the
-  user asks for this protocol, or for its artifacts on a code change. Also trigger proactively before
-  hard-to-reverse work: schema/data migrations, auth/session/permissions, payments/billing,
-  destructive ops, public API/contract changes, concurrency/locking. Do NOT trigger for trivial edits
-  (renames, one-liners), routine reversible work (dependency bumps, mechanical refactors, UI/CSS
-  fixes), read-only "how does X work" questions, security reviews of existing code, or casual
-  non-software uses (a "decision log" for standup, a "pre-mortem" for an event).
+  Log, Test Adversary doc, confidence-weighted PR summary, deployment risk statement. Run it when the
+  user asks for this protocol or for its artifacts. On any other code change, offer it in one
+  sentence before any file edit, and never start it unasked. Stay silent on trivial changes (renames,
+  one-liners, dependency bumps, mechanical refactors, UI/CSS fixes), read-only questions, security
+  reviews of existing code, and non-software uses (a "decision log" for standup, a "pre-mortem" for
+  an event). When unsure whether an ask is excluded, offer.
 license: MIT
 ---
 
@@ -34,13 +33,18 @@ assumption.
 
 ## When to run it
 
-- Whenever the developer invokes it by name or asks for any of its artifacts.
-- Before work that is hard to reverse: migrations, auth and permissions, money, destructive
-  operations, public contracts, concurrency. Offer the protocol, but do not force it.
-- Never for trivial work. A one-line rename does not need a Pre-Mortem. If the developer asks for
-  the full protocol on something trivial, say that the task is trivial. Then propose a lighter
-  version: a Problem Statement and a Decision Log, nothing else. The protocol trades speed for
-  caution, so use judgment on small tasks.
+- Run it when the developer asks for this protocol or for its artifacts.
+- On any other code change, offer it in one sentence before any file edit, and never start it
+  unasked. Hard-to-reverse work needs the offer most: migrations, auth and permissions, money,
+  destructive operations, public contracts, concurrency. Continue on the developer's answer.
+- Stay silent on trivial changes (renames, one-liners, dependency bumps, mechanical refactors, UI/CSS
+  fixes), read-only questions, security reviews of existing code, and non-software uses (a "decision
+  log" for standup, a "pre-mortem" for an event).
+- When unsure whether an ask is excluded, offer.
+
+If the developer asks for the full protocol on something trivial, say that the task is trivial. Then
+propose a lighter version: a Problem Statement and a Decision Log, nothing else. The protocol trades
+speed for caution, so use judgment on small tasks.
 
 ## The prompt template
 
