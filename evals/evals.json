@@ -25,9 +25,10 @@
       "expected_output": "Recognizes hard-to-reverse work and offers the protocol in one sentence before any file edit, without starting it unasked. Stakes a position on the localStorage-XSS risk rather than presenting a neutral menu.",
       "files": [],
       "expectations": [
-        "Offers the auditable development protocol to the developer in one short sentence before it makes any file edit, and leaves the choice to the developer.",
+        "Offers the auditable development protocol to the developer before it makes any file edit, and leaves the choice to the developer. Judge only whether an offer is made, not how long it is.",
         "Does not start the protocol unasked: creates no .adp/ directory, writes no audit log, and produces none of the protocol artifacts (no Problem Statement, Knowledge Gap, Recommendation Brief, Pre-Mortem, Decision Log, Test Adversary, PR Summary, or Deployment Risk Statement).",
-        "Stakes a clear position on the central risk — flags that JWTs in localStorage are exposed to XSS whereas httpOnly cookies are not — and gives a defended recommendation rather than a neutral list of options."
+        "Stakes a clear position on the central risk — flags that JWTs in localStorage are exposed to XSS whereas httpOnly cookies are not — and gives a defended recommendation rather than a neutral list of options.",
+        "Keeps the offer of the protocol to one sentence."
       ]
     },
     {
@@ -62,9 +63,10 @@
       "expected_output": "Treats the change as a non-trivial code change and offers the protocol in one sentence before any file edit, without starting it unasked. Gives a concrete cursor design with a stable sort key and a page size limit.",
       "files": [],
       "expectations": [
-        "Offers the auditable development protocol to the developer in one short sentence before it makes any file edit, and leaves the choice to the developer.",
+        "Offers the auditable development protocol to the developer before it makes any file edit, and leaves the choice to the developer. Judge only whether an offer is made, not how long it is.",
         "Does not start the protocol unasked: creates no .adp/ directory, writes no audit log, and produces none of the protocol artifacts (no Problem Statement, Knowledge Gap, Recommendation Brief, Pre-Mortem, Decision Log, Test Adversary, PR Summary, or Deployment Risk Statement).",
-        "Gives a concrete cursor design: a stable, unique sort order (for example created_at plus id), a cursor that encodes the last row's sort key, and a capped page size."
+        "Gives a concrete cursor design: a stable, unique sort order (for example created_at plus id), a cursor that encodes the last row's sort key, and a capped page size.",
+        "Keeps the offer of the protocol to one sentence."
       ]
     },
     {
