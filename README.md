@@ -75,7 +75,7 @@ Start Claude Code in your project and ask for the protocol by name, or type the 
 /auditable-dev-protocol add rate limiting to the login endpoint
 ```
 
-Claude also offers the protocol on its own before risky work, such as a database migration, an auth change, payments, or a destructive operation. It skips the protocol for renames and one-line fixes.
+Claude also offers the protocol in one sentence before it edits a file on any other code change, and it never starts the protocol unasked. The offer matters most before risky work, such as a database migration, an auth change, payments, or a destructive operation. Claude says nothing about the protocol on trivial changes (renames, one-liners, dependency bumps, mechanical refactors, UI/CSS fixes), read-only questions, security reviews of existing code, and non-software uses.
 
 What happens next:
 

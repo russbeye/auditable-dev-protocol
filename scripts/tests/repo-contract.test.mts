@@ -83,7 +83,7 @@ test("the description and \"When to run it\" give the same trigger rule and the 
   const description = flat(skill.match(/^description: >-\n([\s\S]*?)\n\w+:/m)?.[1] ?? "");
   const body = flat(skill.match(/^## When to run it\n([\s\S]*?)\n## /m)?.[1] ?? "");
   const rules = [
-    /Run it when the (?:user|developer) asks for this protocol or for its artifacts\./,
+    /Run it when the (?:user|developer) asks for this protocol, or for its artifacts on a code change\./,
     /offer it in one sentence before any file edit, and never start it unasked\./,
     /When unsure whether an ask is excluded, offer\./,
   ];

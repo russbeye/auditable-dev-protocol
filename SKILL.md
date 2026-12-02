@@ -4,12 +4,12 @@ description: >-
   A binding 9-phase protocol for auditable AI-assisted development. It stakes one defended
   recommendation, logs each non-trivial decision and assumption with its confidence as it is made,
   and writes traceable artifacts: Problem Statement, Recommendation Brief, Pre-Mortem, live Decision
-  Log, Test Adversary doc, confidence-weighted PR summary, deployment risk statement. Run it when the
-  user asks for this protocol or for its artifacts. On any other code change, offer it in one
-  sentence before any file edit, and never start it unasked. Stay silent on trivial changes (renames,
-  one-liners, dependency bumps, mechanical refactors, UI/CSS fixes), read-only questions, security
-  reviews of existing code, and non-software uses (a "decision log" for standup, a "pre-mortem" for
-  an event). When unsure whether an ask is excluded, offer.
+  Log, Test Adversary doc, confidence-weighted PR summary, deployment risk statement. Run it when
+  the user asks for this protocol, or for its artifacts on a code change. On any other code change,
+  offer it in one sentence before any file edit, and never start it unasked. Stay silent on trivial
+  changes (renames, one-liners, dependency bumps, mechanical refactors, UI/CSS fixes), read-only
+  questions, security reviews of existing code, and non-software uses (a "decision log" for standup,
+  a "pre-mortem" for an event). When unsure whether an ask is excluded, offer.
 license: MIT
 ---
 
@@ -33,7 +33,7 @@ assumption.
 
 ## When to run it
 
-- Run it when the developer asks for this protocol or for its artifacts.
+- Run it when the developer asks for this protocol, or for its artifacts on a code change.
 - On any other code change, offer it in one sentence before any file edit, and never start it
   unasked. Hard-to-reverse work needs the offer most: migrations, auth and permissions, money,
   destructive operations, public contracts, concurrency. Continue on the developer's answer.
