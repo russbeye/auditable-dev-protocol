@@ -73,6 +73,38 @@ test("SKILL.md tells a run to read the Decision Log template before its first en
   assert.doesNotMatch(skill, /Phases \d to \d, read/, "a phase range still limits the read");
 });
 
+// The model reads the front matter description before the skill loads and the
+// "When to run it" section after, so the two must give one answer. When they
+// disagreed, the description started runs that the body only offered. We
+// compare the rule sentences word for word after folding line breaks.
+test("the description and \"When to run it\" give the same trigger rule and the same exclusion list", () => {
+  const skill = fs.readFileSync(path.join(ROOT, "SKILL.md"), "utf8");
+  const flat = (s: string) => s.replace(/\s+/g, " ").trim();
+  const description = flat(skill.match(/^description: >-\n([\s\S]*?)\n\w+:/m)?.[1] ?? "");
+  const body = flat(skill.match(/^## When to run it\n([\s\S]*?)\n## /m)?.[1] ?? "");
+  const rules = [
+    /Run it when the (?:user|developer) asks for this protocol, or for its artifacts on a code change\./,
+    /offer it in one sentence before any file edit, and never start it unasked\./,
+    /When unsure whether an ask is excluded, offer\./,
+  ];
+  for (const rule of rules){
+    assert.match(description, rule, "description");
+    assert.match(body, rule, "When to run it");
+  }
+  const exclusions = (text: string) => text.match(/Stay silent on (.+?\))\.(?: |$)/)?.[1];
+  assert.ok(exclusions(description), "the description has no exclusion list");
+  assert.equal(exclusions(body), exclusions(description));
+});
+
+// Agent Skills refuses a description over 1,024 characters, and a client that
+// cuts the text instead would drop the exclusion list at its end.
+test("the description fits the 1,024-character limit for Agent Skills", () => {
+  const skill = fs.readFileSync(path.join(ROOT, "SKILL.md"), "utf8");
+  const description = (skill.match(/^description: >-\n([\s\S]*?)\n\w+:/m)?.[1] ?? "").replace(/\s+/g, " ").trim();
+  assert.ok(description.length > 0, "no description");
+  assert.ok(description.length <= 1024, `${description.length} characters`);
+});
+
 const SKILL_FILES = ["SKILL.md", "references/sections.md",
   ...["phases", "artifacts"].flatMap(d => fs.readdirSync(path.join(ROOT, "references", d)).map(f => `references/${d}/${f}`))];
 
