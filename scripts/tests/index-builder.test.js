@@ -150,6 +150,21 @@ test("a full chain with an early Decision Log keeps every entry, ruling, and clo
   assert.deepEqual(builder.lintCorpus([{path: p, text: text}]), []);
 });
 
+// Evidence belongs after implementation starts. An early Decision Log heading
+// sits at Phase 3, so evidence below it but above the Pre-Mortem Report is
+// still too early, and the lint points at the heading where Phase 5 starts.
+test("an evidence section below an early Decision Log heading but above the Phase 4 sections is misplaced", () => {
+  const entry = id => `### [${id}] a choice\n- **Decision:** x\n- **Confidence:** HIGH\n- **Status:** OPEN\n\n`;
+  const evidence = "## Verification record (2026-12-05)\nx\n\n";
+  const early = "## Problem Statement\nx\n\n## Recommendation Brief\nx\n\n## Decision Log\n\n" + entry("DL-001");
+  const later = "## Pre-Mortem Report\nx\n\n## Implementation Authorization\nYES\n\n## Decision Log\n\n" + entry("DL-002");
+  const lint = (name, body) => builder.lintCorpus([{path: `20261205-${name}/audit-log.md`, text: "# Audit Log — " + name + "\n\n" + body}]);
+  assert.deepEqual(lint("FX023-early-evidence", early + evidence + later),
+    [{dir: "20261205-FX023-early-evidence", id: "sec-verification-record-2026-12-05", finding: "misplaced", after: "sec-decision-log-1"}]);
+  assert.deepEqual(lint("FX024-late-evidence", early + later + evidence), []);
+  assert.deepEqual(lint("FX025-light-evidence", "## Problem Statement\nx\n\n## Decision Log\n\n" + entry("DL-001") + evidence), []);
+});
+
 test("a companion attributes to its phase but never clears missing", () => {
   const t = ticket(fixtureDoc(), "FX002");
   const oq = t.sections.find(s => s.title === "Open Questions");

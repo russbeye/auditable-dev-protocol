@@ -31,7 +31,9 @@ The Decision Log is the one exception. Its heading opens at the run's first entr
 before the Pre-Mortem Report, and a plain repeat `## Decision Log` heading continues the same log
 further down the chain. `references/artifacts/decision-log.md` owns where each entry goes. A
 Decision Log heading raises the run's phase in the index to 5 only when a Phase 4 section sits
-above it, or no Phase 3 section does, so the board shows the phase the run is in.
+above it, or no Phase 3 section does. Implementation starts at that Decision Log heading, and the
+evidence row below counts from it. A log with a Decision Log and no Phase 3 section reads as
+Phase 5, as a light run must. So a run that logs a declared deferral at Phase 1 also shows Phase 5.
 
 A companion section takes its place from its kind. The rule comes from a census of the thirty-three
 logs on record before this rule's own run. That census counted 168 non-canonical sections on
@@ -42,7 +44,7 @@ logs on record before this rule's own run. That census counted 168 non-canonical
 | `amendment`, `status`, `ledger` | After the Obligation Ticket List, in the order the events happened. A log that has not reached Phase 9 appends them after its last canonical section. | 51 of 51 sections sit after the chain: 31 amendments in 30 logs, 13 status sections in 4, 7 ledgers in 6. |
 | `review` naming a PR | A heading that names its PR in the form `PR #N` is a PR review round. It sits after the Obligation Ticket List, as the row above places its kinds, because a PR opens once the chain is written. | 113 of 113 sit after the chain, in 16 logs (counted 2026-10-26). |
 | `review` naming no PR | Not governed. A review that names no PR answers a phase gate during the run, for example a developer browser check, so it sits where the gate was and the chain grows past it. | 6 above the chain in 2 logs, all gate browser checks, and 5 after it in 4 logs (counted 2026-10-26). |
-| `evidence` | Beside the artifact that cites it, anywhere from the Decision Log onward: a Phase 6 render just before the Test Adversary Document, a coverage table inside the Phase 7 block (PR Summary through Test Coverage Gaps), or after the ticket list. A log with no Decision Log gives evidence no zone, and the lint leaves it alone. | 11 of 11 sit after the Decision Log: 3 just before the Test Adversary Document, 5 inside the Phase 7 block, 3 after the ticket list. |
+| `evidence` | Beside the artifact that cites it, anywhere from the Decision Log heading where implementation starts onward: a Phase 6 render just before the Test Adversary Document, a coverage table inside the Phase 7 block (PR Summary through Test Coverage Gaps), or after the ticket list. A log with no Decision Log gives evidence no zone, and the lint leaves it alone. | 11 of 11 sit after the Decision Log: 3 just before the Test Adversary Document, 5 inside the Phase 7 block, 3 after the ticket list. |
 | `ad-hoc` | Not governed. The heading says what the section is, and the section sits where that makes sense. | 2 after the chain, 1 inside the Phase 7 block. |
 
 A repeat of a canonical heading ("Decision Log — Stage 2") is that artifact's amendment, not a

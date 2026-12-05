@@ -320,6 +320,23 @@ function dlSectionIndex(secs: readonly {title: string}[]): number{
   return secs.findIndex(sec => P.metaFor(sec.title).tag === "P5");
 }
 
+/* A run logs from Phase 3 on, so its first Decision Log heading can sit above
+   the Pre-Mortem Report while the run is still at Phase 3 or 4. We say that
+   implementation starts at the first Decision Log section with a Phase 4
+   section above it, or with no Phase 3 section above it, as in a light log.
+   The phase and the evidence zone both ask this one helper, so the board and
+   the lint always agree on where Phase 5 begins. */
+function phaseDlIndex(secs: readonly {title: string}[]): number{
+  let below3 = false, below4 = false;
+  for (let i = 0; i < secs.length; i++){
+    const tag = P.metaFor(secs[i].title).tag;
+    if (tag === "P5" && (below4 || !below3)) return i;
+    if (tag === "P3") below3 = true;
+    if (tag === "P4") below4 = true;
+  }
+  return -1;
+}
+
 // The one place both the build and the lint compute a ticket's ledger, so
 // they can never disagree about what landed.
 function ledgerOf(secs: readonly P.Section[], watchFrom: number): Ledger{
@@ -354,21 +371,16 @@ function buildTicket(dir: string, logText: string | null | undefined): I.Ticket{
     const parsed = P.parseSections(logText);
     const keys = P.sectionKeys(parsed.secs);
     const seenRows: Set<P.SectionMeta> = new Set();
-    let below3 = false, below4 = false;
+    const dlFrom = phaseDlIndex(parsed.secs);
     parsed.secs.forEach((sec, i) => {
       const row = P.metaFor(sec.title);
       let secPhase: number | null = null;
-      /* A run logs from Phase 3 on, so a Decision Log heading can sit above
-         the Pre-Mortem Report while the run is still at Phase 3 or 4. We let
-         a Decision Log raise the phase only below a Phase 4 section, or in a
-         light log that has no Phase 3 section above it. A repeat heading
-         counts too, because it carries the Phase 5 entries of a log whose
-         first heading came early. */
+      // A Decision Log section above the point where implementation starts
+      // leaves the phase alone. A repeat heading counts too, because it
+      // carries the Phase 5 entries of a log whose first heading came early.
       if (row.tag){
         const n = Number(row.tag.slice(1));
-        if ((n !== 5 || below4 || !below3) && n > phase) phase = n;
-        if (n === 3) below3 = true;
-        if (n === 4) below4 = true;
+        if ((n !== 5 || (dlFrom !== -1 && i >= dlFrom)) && n > phase) phase = n;
       }
       // The first section matching a registry row owns it. A repeat of the
       // same row demotes to non-canonical instead of overwriting the first.
@@ -586,7 +598,8 @@ function lintCorpus(files: readonly IndexFile[]): Advisory[]{
     }
     /* The section order convention in references/sections.md owns this rule. Amendments,
        reviews, status notes, and ledgers follow the Obligation Ticket List,
-       and evidence follows the Decision Log. A companion ahead of its pivot
+       and evidence follows the Decision Log section where implementation
+       starts, which phaseDlIndex finds. A companion ahead of its pivot
        is named with the key it should follow. A log that has no ticket
        list yet ends its chain at its last canonical section, and a log
        with no Decision Log gives evidence no zone, so we leave it alone.
@@ -602,7 +615,7 @@ function lintCorpus(files: readonly IndexFile[]): Advisory[]{
     if (canon.length){
       const otl = rows.findIndex(s => s.canonical && s.phase === 9);
       const chainEnd = otl === -1 ? canon[canon.length - 1] : otl;
-      const dl = dlSectionIndex(rows);
+      const dl = phaseDlIndex(rows);
       rows.forEach((s, i) => {
         if (s.canonical) return;
         const kind = P.metaFor(s.title).kind;
