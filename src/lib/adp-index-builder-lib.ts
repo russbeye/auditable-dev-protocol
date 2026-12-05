@@ -390,7 +390,7 @@ function inferState(scanText: string, present: Record<number, boolean>): I.State
 function buildTicket(dir: string, logText: string | null | undefined): I.Ticket{
   const name = parseDirName(dir);
   let title: string | null = null, state: I.State = "open", stateSource: I.StateSource = "inferred", pr: string | null = null, merged: string | null = null;
-  let phase = 0;
+  let phase = 0, runPhase = 0;
   const sections: I.Section[] = [], refs: I.Refs = {}, missing: string[] = [];
   let decisions: I.Decision[] = [], watches: I.Watch[] = [], premortem: I.PremortemRow[] = [];
   const present: Record<number, boolean> = {};
@@ -404,18 +404,20 @@ function buildTicket(dir: string, logText: string | null | undefined): I.Ticket{
     parsed.secs.forEach((sec, i) => {
       const row = P.metaFor(sec.title);
       let secPhase: number | null = null;
-      // A Decision Log section above the point where implementation starts
-      // leaves the phase alone. A repeat heading counts too, because it
-      // carries the Phase 5 entries of a log whose first heading came early.
+      /* The run's phase ignores a Decision Log section above the point where
+         implementation starts. A repeat heading counts, because it carries
+         the Phase 5 entries of a log whose first heading came early. The
+         contract's phase stays the highest canonical phase below. */
       if (row.tag){
         const n = Number(row.tag.slice(1));
-        if ((n !== 5 || (dlFrom !== -1 && i >= dlFrom)) && n > phase) phase = n;
+        if ((n !== 5 || (dlFrom !== -1 && i >= dlFrom)) && n > runPhase) runPhase = n;
       }
       // The first section matching a registry row owns it. A repeat of the
       // same row demotes to non-canonical instead of overwriting the first.
       if (row.tag && !seenRows.has(row)){
         seenRows.add(row);
         secPhase = Number(row.tag.slice(1));
+        if (secPhase > phase) phase = secPhase;
         if (row === ARTIFACT_ROW[secPhase - 1] || row === PHASE_ROW[secPhase - 1]){
           present[secPhase] = true;
         }
@@ -481,6 +483,9 @@ function buildTicket(dir: string, logText: string | null | undefined): I.Ticket{
   // premortem is additive and optional, so a log with no Pre-Mortem table
   // carries no key rather than an empty array.
   if (premortem.length) ticket.premortem = premortem;
+  // run_phase is additive too. It appears only when the run's phase differs
+  // from the contract's phase, so most tickets never carry it.
+  if (runPhase !== phase) ticket.run_phase = runPhase;
   return ticket;
 }
 

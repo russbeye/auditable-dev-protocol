@@ -126,6 +126,7 @@ interface Ticket {
   watches: Watch[];
   missing: string[];
   premortem?: PremortemRow[];
+  run_phase?: number;
 }
 
 interface IndexDocument {
@@ -388,6 +389,10 @@ function validateTicket(t: unknown, i: number, flag: Flag): void {
   }
   validateMissing(t.missing, path, flag);
   if ("premortem" in t) validatePremortem(t.premortem, path, flag);
+  if ("run_phase" in t && !(Number.isInteger(t.run_phase) && (t.run_phase as number) >= 0 &&
+      (t.run_phase as number) <= 9 && t.run_phase !== t.phase)){
+    flag("IDX-041", path + ".run_phase", "run_phase must be an integer 0-9 that differs from phase");
+  }
 }
 
 /* We never throw on bad shapes; every defect becomes a finding. PB-011

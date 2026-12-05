@@ -121,6 +121,15 @@ ticket always carries null `pr` and `merged`.
 `phase` is the highest canonical phase with a section present in the log, 1 through 9, or 0 for
 a ticket with no attributable sections (a prompt-only ticket is a valid ticket).
 
+Additive since 2026-12-05: an optional `run_phase` key, the phase the run is in, 0 through 9,
+trailing the core keys per the unknown-key rule and present only when it differs from `phase`.
+A run can open its Decision Log at Phase 3, above its Pre-Mortem Report, so `phase` reads 5 while
+the run is still at Phase 3 or 4. `run_phase` counts every section that carries a phase tag,
+repeats included, except a Decision Log section above the point where implementation starts.
+`references/sections.md` states that point. A consumer that shows or opens the run's current
+phase reads `run_phase` first and `phase` when the key is absent. This key is additive: `phase`
+keeps the meaning above, and a consumer that ignores the key reads the highest canonical phase.
+
 Additive since 2026-10-12: an optional `premortem` key, a nonempty array of the ticket's
 Pre-Mortem rows in document order, trailing the core keys per the unknown-key rule and absent
 from a log that writes no Pre-Mortem table. Each row holds `mode` (the failure mode cell),
@@ -390,3 +399,5 @@ lacks a fixture.
 - **IDX-040** [prose] Lint advisories reach a consumer as a declared input to the pack context
   and nowhere else: `packContext` takes the findings `lintCorpus` returned as its fourth
   argument, and no index document carries an advisory under any key.
+- **IDX-041** [fixture] When a ticket carries a `run_phase` key, it is an integer 0 through 9
+  that differs from the ticket's `phase`.

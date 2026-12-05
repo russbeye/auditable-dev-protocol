@@ -30,9 +30,10 @@ thirteen that way.
 The Decision Log is the one exception. Its heading opens at the run's first entry, which can come
 before the Pre-Mortem Report, and a plain repeat `## Decision Log` heading continues the same log
 further down the chain. `references/artifacts/decision-log.md` owns where each entry goes. A
-Decision Log heading raises the run's phase in the index to 5 only when a Phase 4 section sits
-above it. A heading with no Phase 3 section above it is either a light log, which raises the
-phase, or a deferral or skipped phase logged early, which does not. The **Created:** phases of its
+Decision Log heading raises the run's phase, the index's `run_phase`, to 5 in two cases: a Phase 4
+section sits above it, or it is a light log's heading. A heading with no Phase 3 section above it
+is either a light log, or a deferral or skipped phase logged early, which does not raise the
+phase. The index's `phase` stays the highest canonical phase present. The **Created:** phases of its
 entries decide: Phase 1 or 2 in every entry that names a phase means an early record. When no entry
 names a phase, a Phase 2, 3, or 4 section below the heading means an early record. Implementation
 starts at the first heading that raises the phase, and the evidence row below counts from it.

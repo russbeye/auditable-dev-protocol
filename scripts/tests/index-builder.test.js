@@ -98,8 +98,9 @@ test("a duplicate canonical heading demotes with a suffixed key", () => {
 
 // A run logs from Phase 3 on, so its first Decision Log heading can sit above
 // the Pre-Mortem Report. We grow one log the way a run writes it and check
-// the phase at each step, then check a light log that has no Phase 3 section.
-test("an early Decision Log heading leaves the phase at the run's own phase until a Phase 4 section sits above a Decision Log", () => {
+// both phases at each step. The contract's phase is the highest canonical
+// phase, and run_phase appears only while the run sits below it.
+test("an early Decision Log heading leaves run_phase at the run's own phase until a Phase 4 section sits above a Decision Log, and phase stays the highest canonical phase", () => {
   const entry = id => [`### [${id}] a choice`, "- **Decision:** x", "- **Confidence:** HIGH", "- **Status:** OPEN", ""];
   const steps = [
     ["## Problem Statement", "x", ""],
@@ -114,9 +115,9 @@ test("an early Decision Log heading leaves the phase at the run's own phase unti
   for (const step of steps){
     text += step.join("\n") + "\n";
     const t = builder.buildIndex([{path: p, text: text}], OPTS).tickets[0];
-    seen.push([t.phase, t.decisions.map(d => d.id).join(",")]);
+    seen.push([t.phase, t.run_phase ?? null, t.decisions.map(d => d.id).join(",")]);
   }
-  assert.deepEqual(seen, [[1, ""], [2, ""], [3, "DL-001"], [4, "DL-001"], [5, "DL-001,DL-002"]]);
+  assert.deepEqual(seen, [[1, null, ""], [2, null, ""], [5, 3, "DL-001"], [5, 4, "DL-001"], [5, null, "DL-001,DL-002"]]);
   assert.deepEqual(builder.lintCorpus([{path: p, text: text}]), []);
   const light = "# Audit Log — FX-021\n\n## Problem Statement\nx\n\n## Decision Log\n\n" + entry("DL-001").join("\n");
   assert.equal(builder.buildIndex([{path: "20261204-FX021-light/audit-log.md", text: light}], OPTS).tickets[0].phase, 5);
@@ -140,7 +141,8 @@ test("a Decision Log written at Phase 1 stops counting as Phase 5 once an earlie
   let text = "# Audit Log — FX-026\n\n";
   for (const step of steps){
     text += step;
-    seen.push(builder.buildIndex([{path: p, text: text}], OPTS).tickets[0].phase);
+    const t = builder.buildIndex([{path: p, text: text}], OPTS).tickets[0];
+    seen.push(t.run_phase ?? t.phase);
   }
   assert.deepEqual(seen, [5, 2, 3, 4, 5]);
   assert.deepEqual(builder.lintCorpus([{path: p, text: text}]),
@@ -156,8 +158,9 @@ test("a Decision Log written at Phase 1 stops counting as Phase 5 once an earlie
 test("a Decision Log with no Phase 3 section above it takes its phase from the Created phases its cards name", () => {
   const card = (id, created) => `### [${id}] a choice\n- **Decision:** x\n- **Confidence:** HIGH\n` +
     (created ? `- **Created:** 2026-12-05 / ${created}\n` : "") + "- **Status:** OPEN\n\n";
-  const phase = (name, body) => builder.buildIndex([{path: `20261205-${name}/audit-log.md`,
-    text: "# Audit Log — " + name + "\n\n## Problem Statement\nx\n\n" + body}], OPTS).tickets[0].phase;
+  const ticketOf = (name, body) => builder.buildIndex([{path: `20261205-${name}/audit-log.md`,
+    text: "# Audit Log — " + name + "\n\n## Problem Statement\nx\n\n" + body}], OPTS).tickets[0];
+  const phase = (name, body) => { const t = ticketOf(name, body); return t.run_phase ?? t.phase; };
   assert.equal(phase("FX028-deferral", "## Decision Log\n\n" + card("DL-001", "Phase 1")), 1);
   assert.equal(phase("FX029-skip-3", "## Knowledge Gap Document\nx\n\n## Decision Log\n\n" + card("DL-001", "Phase 2")), 2);
   assert.equal(phase("FX030-light", "## Decision Log\n\n" + card("DL-001", "Phase 5") + "## Open Questions\n1. q\n\n"), 5);
