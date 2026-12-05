@@ -307,3 +307,29 @@ test("every class painted outside a rendered document comes from adp-bundle.css"
   const orphans = [...used].filter(c => !shell.has(c) && !HOOK_CLASSES.has(c)).sort();
   expect(orphans).toEqual([]);
 });
+
+// A run that logs from Phase 3 writes its first Decision Log heading above
+// the Pre-Mortem Report and its later entries under a repeat heading at the
+// end. The Inspector must show the cards under both headings. We give this
+// test a corpus and a server of its own, so no other test's counts change.
+test("the decision cards under an early Decision Log heading and a repeat heading all render", async ({page}) => {
+  const root = fs.mkdtempSync(path.join(path.dirname(fixtureRoot()), "adp-browser-repeat-"));
+  const dir = path.join(root, ".adp", "20261205-BX002-repeat-heading");
+  fs.mkdirSync(dir, {recursive: true});
+  const card = (id: string, title: string) => `### [${id}] ${title}\n- **Decision:** x\n- **Confidence:** HIGH\n- **Status:** OPEN\n\n`;
+  fs.writeFileSync(path.join(dir, "audit-log.md"), "# Audit Log — BX-002\n\n## Problem Statement\nx\n\n## Recommendation Brief\nx\n\n" +
+    "## Decision Log\n\n" + card("DL-001", "early one") + card("DL-002", "early two") +
+    "## Pre-Mortem Report\nx\n\n## Implementation Authorization\nAll HIGH-likelihood items resolved: YES\n\n" +
+    "## Decision Log\n\n" + card("DL-003", "late one"));
+  const s = await startServer(root);
+  try {
+    for (const [key, ids] of [["sec-decision-log", ["DL-001", "DL-002"]], ["sec-decision-log-1", ["DL-003"]]] as const){
+      await open(page, s.url + "#t=BX002&s=" + key);
+      await expect(page.locator("#scrInspector .adp-dl").first()).toBeVisible();
+      for (const id of ids) await expect(page.locator("#scrInspector .adp-dl__id", {hasText: id})).toHaveCount(1);
+    }
+  } finally {
+    await s.stop();
+    fs.rmSync(root, {recursive: true, force: true});
+  }
+});
