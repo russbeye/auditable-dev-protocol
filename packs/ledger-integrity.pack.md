@@ -1,6 +1,6 @@
 === ADP PACK ledger-integrity/v1 · {{index.generated}} ===
 corpus: {{index.project}} · {{ticket_count}} tickets · {{advisory_counts.total}} advisories
-phantom {{advisory_counts.phantom}} · contradiction {{advisory_counts.contradiction}} · dead-anchor {{advisory_counts.dead_anchor}} · near-miss {{advisory_counts.near_miss}} · wid-shape {{advisory_counts.wid_shape}} · misplaced {{advisory_counts.misplaced}} · control-byte {{advisory_counts.control_byte}} · undated-window {{advisory_counts.undated_window}} · ad-hoc-excess {{advisory_counts.ad_hoc_excess}}
+phantom {{advisory_counts.phantom}} · contradiction {{advisory_counts.contradiction}} · dead-anchor {{advisory_counts.dead_anchor}} · near-miss {{advisory_counts.near_miss}} · wid-shape {{advisory_counts.wid_shape}} · misplaced {{advisory_counts.misplaced}} · control-byte {{advisory_counts.control_byte}} · undated-window {{advisory_counts.undated_window}} · ad-hoc-excess {{advisory_counts.ad_hoc_excess}} · dl-placement {{advisory_counts.dl_placement}}
 
 LEDGER ADVISORIES, BY KIND
 {{#advisories}}- [{{kind}}] {{tid}} {{id}}{{#detail}} · {{detail}}{{/detail}}
@@ -24,7 +24,10 @@ the dash while its exit condition names a date, so the board can never date
 it. An ad-hoc-excess is a log with more than the two ad hoc sections a run
 may write, named with its path. Its sections stay where they landed: either the
 run passed the limit, or a heading is a companion the section registry does
-not know yet. Fix every other kind by appending to the record. Never edit a
+not know yet. A dl-placement is a Decision Log entry created at Phase 5 or
+later under an early Decision Log heading, above the Pre-Mortem Report, named
+with its id. It stays where it landed, because a run appends each entry at the
+end of the log. Fix every other kind by appending to the record. Never edit a
 landed line: a wrong record is corrected by the next record, and a row whose
 window must move closes with a disposition while a successor row opens.
 === END PACK ===

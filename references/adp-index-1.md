@@ -303,7 +303,11 @@ rule in `references/artifacts/obligation-ticket-list.md` forbids (undated-window
 window, or a closure keeps it quiet), and a log with more than two sections that the section registry reads as ad hoc,
 past the limit of one or two per run that `references/sections.md` states (ad-hoc-excess, naming the log in `id`
 as `<dir>/audit-log.md`; one log is one run, so the count covers every stage it holds, companion kinds and canonical
-repeats never count, and a log with no canonical section is not a run and raises nothing).
+repeats never count, and a log with no canonical section is not a run and raises nothing),
+and a Decision Log entry whose Created field names Phase 5 or later under a `## Decision Log` section
+that has no Phase 4 section above it and one below it, which the placement rule in
+`references/artifacts/decision-log.md` forbids (dl-placement, naming the entry id; a Phase 4 entry there
+is allowed, because a run can log a Phase 4 decision before it writes the Pre-Mortem Report).
 A landed record makes its id's near-misses moot, so a swept corpus lints clean
 while its old prose stays in place. Advisories are not contract findings and never enter an
 index document.

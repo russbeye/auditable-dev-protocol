@@ -96,6 +96,24 @@ function placeAdditive(obj: Record<string, unknown>, core: readonly string[], ad
   for (const k of Object.keys(all).sort()) obj[k] = all[k];
 }
 
+/* The phase each card in one section names in its Created field, in card
+   order. Created is free text, so we take only a "Phase N" it states. A card
+   dated by a review round, or with no phase at all, gives null. */
+function cardPhases(sec: P.Section): {id: string, phase: number | null}[]{
+  const out: {id: string, phase: number | null}[] = [];
+  for (const entry of P.parseDLEntries(sec.body.join("\n")).entries){
+    const hm = entry.head.match(/^\[([^\]]+)\]/);
+    if (!hm || !I.RE_DL.test(hm[1].trim())) continue;
+    let phase: number | null = null;
+    for (const f of P.parseDLFields(P.dlSplitBody(entry.lines).fieldLines)){
+      const m = f.label.toLowerCase() === "created" ? f.value.match(/\bPhase\s+(\d+)/i) : null;
+      if (m) phase = Number(m[1]);
+    }
+    out.push({id: hm[1].trim(), phase: phase});
+  }
+  return out;
+}
+
 function harvestDecisions(secs: readonly P.Section[]): I.Decision[]{
   const decisions: I.Decision[] = [];
   const ids: Set<string> = new Set();
@@ -323,18 +341,25 @@ function dlSectionIndex(secs: readonly {title: string}[]): number{
 /* A run logs from Phase 3 on, so its first Decision Log heading can sit above
    the Pre-Mortem Report while the run is still at Phase 3 or 4. We say that
    implementation starts at the first Decision Log section with a Phase 4
-   section above it. A light log also counts, which is one with no Phase 3
-   section above its Decision Log and no Phase 2, 3, or 4 section below it.
-   A run that logs a deferral at Phase 1 writes its Knowledge Gap Document
-   below the heading, and that section tells the two shapes apart. The phase
-   and the evidence zone both ask this one helper, so the board and the lint
-   always agree on where Phase 5 begins. */
-function phaseDlIndex(secs: readonly {title: string}[]): number{
+   section above it. A Decision Log with no Phase 3 section above it is either
+   a light log, which counts, or a run that logged a deferral or a skipped
+   phase early, which does not. The Created phases of its cards tell the two
+   apart first: Phase 1 or 2 everywhere means an early record. When no card
+   names a phase, a Phase 2, 3, or 4 section below the heading marks the
+   early run instead. The phase and the evidence zone both ask this one
+   helper, so the board and the lint always agree on where Phase 5 begins. */
+function phaseDlIndex(secs: readonly P.Section[]): number{
   const tags = secs.map(sec => P.metaFor(sec.title).tag);
   const lastEarly = Math.max(tags.lastIndexOf("P2"), tags.lastIndexOf("P3"), tags.lastIndexOf("P4"));
   let below3 = false, below4 = false;
   for (let i = 0; i < tags.length; i++){
-    if (tags[i] === "P5" && (below4 || (!below3 && i > lastEarly))) return i;
+    if (tags[i] === "P5"){
+      if (below4) return i;
+      if (!below3){
+        const named = cardPhases(secs[i]).map(c => c.phase).filter(p => p !== null);
+        if (named.length ? named.some(p => p >= 3) : i > lastEarly) return i;
+      }
+    }
     if (tags[i] === "P3") below3 = true;
     if (tags[i] === "P4") below4 = true;
   }
@@ -545,7 +570,7 @@ function byteOffset(text: string, at: number): number{
    documents them. Exported so a consumer that groups or counts findings
    adds a new kind here once instead of growing a second list. */
 const ADVISORY_KINDS: AdvisoryKind[] = ["phantom", "contradiction", "dead-anchor", "near-miss",
-  "wid-shape", "misplaced", "control-byte", "undated-window", "ad-hoc-excess"];
+  "wid-shape", "misplaced", "control-byte", "undated-window", "ad-hoc-excess", "dl-placement"];
 // references/sections.md allows a run one or two ad hoc sections at most.
 const AD_HOC_LIMIT = 2;
 
@@ -619,7 +644,7 @@ function lintCorpus(files: readonly IndexFile[]): Advisory[]{
     if (canon.length){
       const otl = rows.findIndex(s => s.canonical && s.phase === 9);
       const chainEnd = otl === -1 ? canon[canon.length - 1] : otl;
-      const dl = phaseDlIndex(rows);
+      const dl = phaseDlIndex(secs);
       rows.forEach((s, i) => {
         if (s.canonical) return;
         const kind = P.metaFor(s.title).kind;
@@ -635,6 +660,19 @@ function lintCorpus(files: readonly IndexFile[]): Advisory[]{
          here. */
       const adHoc = rows.filter(s => P.metaFor(s.title).kind === "ad-hoc").length;
       if (adHoc > AD_HOC_LIMIT) add(dir + "/audit-log.md", "ad-hoc-excess");
+      /* A run appends each entry at the end of the log, so an early Decision
+         Log heading holds only what the run wrote before its Pre-Mortem
+         Report. A card there that names Phase 5 or later was inserted above
+         a section that already existed. A Phase 4 card is fine, because a
+         run can log a Phase 4 decision before it writes the Pre-Mortem. */
+      const tags = secs.map(sec => P.metaFor(sec.title).tag);
+      const firstP4 = tags.indexOf("P4");
+      tags.forEach((tag, i) => {
+        if (tag !== "P5" || firstP4 === -1 || firstP4 < i) return;
+        for (const c of cardPhases(secs[i])){
+          if (c.phase !== null && c.phase >= 5) add(c.id, "dl-placement");
+        }
+      });
     }
     // A control-byte is a raw control byte, which SKILL.md's Encoding subsection rules out.
     for (const m of text.matchAll(RE_CONTROL)){
@@ -659,7 +697,7 @@ export type {IndexFile, BuildIndexOptions, AdvisoryKind, Advisory};
 interface IndexFile {path: string; text?: string}
 interface BuildIndexOptions {project?: string | null; generated?: string | null; source?: I.Source | null}
 type AdvisoryKind = "phantom" | "contradiction" | "dead-anchor" | "near-miss" | "wid-shape" | "misplaced" |
-  "control-byte" | "undated-window" | "ad-hoc-excess";
+  "control-byte" | "undated-window" | "ad-hoc-excess" | "dl-placement";
 type Advisory =
   | {dir: string, id: string, finding: Exclude<AdvisoryKind, "misplaced" | "control-byte">}
   | {dir: string, id: string, finding: "misplaced", after: string}

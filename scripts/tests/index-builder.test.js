@@ -149,6 +149,48 @@ test("a Decision Log written at Phase 1 stops counting as Phase 5 once an earlie
   assert.equal(builder.buildIndex([{path: "20261205-FX027-skip-3-4/audit-log.md", text: skipped}], OPTS).tickets[0].phase, 5);
 });
 
+// Before the next section lands, an early record and a light log have the
+// same sections. Only the phase each card names in Created tells them apart,
+// and a light log that later grows an earlier-phase section keeps Phase 5
+// when its cards say it implemented.
+test("a Decision Log with no Phase 3 section above it takes its phase from the Created phases its cards name", () => {
+  const card = (id, created) => `### [${id}] a choice\n- **Decision:** x\n- **Confidence:** HIGH\n` +
+    (created ? `- **Created:** 2026-12-05 / ${created}\n` : "") + "- **Status:** OPEN\n\n";
+  const phase = (name, body) => builder.buildIndex([{path: `20261205-${name}/audit-log.md`,
+    text: "# Audit Log — " + name + "\n\n## Problem Statement\nx\n\n" + body}], OPTS).tickets[0].phase;
+  assert.equal(phase("FX028-deferral", "## Decision Log\n\n" + card("DL-001", "Phase 1")), 1);
+  assert.equal(phase("FX029-skip-3", "## Knowledge Gap Document\nx\n\n## Decision Log\n\n" + card("DL-001", "Phase 2")), 2);
+  assert.equal(phase("FX030-light", "## Decision Log\n\n" + card("DL-001", "Phase 5") + "## Open Questions\n1. q\n\n"), 5);
+  assert.equal(phase("FX031-mixed", "## Decision Log\n\n" + card("DL-001", "Phase 1") + card("DL-002", "Phase 5")), 5);
+  assert.equal(phase("FX032-review-round", "## Decision Log\n\n" + card("DL-001", "review round 2")), 5);
+  assert.equal(phase("FX033-no-phase-then-p2", "## Decision Log\n\n" + card("DL-001", null) + "## Knowledge Gap Document\nx\n\n"), 2);
+});
+
+// The placement rule appends every entry at the end of the log, so an entry
+// that names Phase 5 under an early heading was inserted above the Pre-Mortem
+// Report. A Phase 4 entry there is allowed, and so is any entry under a
+// heading that sits below a Phase 4 section.
+test("an entry created at Phase 5 or later under an early Decision Log heading is a dl-placement advisory", () => {
+  const card = (id, created) => `### [${id}] a choice\n- **Decision:** x\n- **Confidence:** HIGH\n- **Created:** 2026-12-05 / ${created}\n- **Status:** OPEN\n\n`;
+  const text = "# Audit Log — FX-034\n\n## Problem Statement\nx\n\n## Recommendation Brief\nx\n\n## Decision Log\n\n" +
+    card("DL-001", "Phase 3") + card("DL-002", "Phase 4") + card("DL-003", "Phase 5") + card("DL-004", "Phase 6") +
+    "## Pre-Mortem Report\nx\n\n## Implementation Authorization\nYES\n\n## Decision Log\n\n" + card("DL-005", "Phase 5");
+  assert.deepEqual(builder.lintCorpus([{path: "20261205-FX034-inserted/audit-log.md", text: text}]), [
+    {dir: "20261205-FX034-inserted", id: "DL-003", finding: "dl-placement"},
+    {dir: "20261205-FX034-inserted", id: "DL-004", finding: "dl-placement"}]);
+  const light = "# Audit Log — FX-035\n\n## Problem Statement\nx\n\n## Decision Log\n\n" + card("DL-001", "Phase 5");
+  assert.deepEqual(builder.lintCorpus([{path: "20261205-FX035-light/audit-log.md", text: light}]), []);
+});
+
+test("the contract's advisory paragraph and the ledger-integrity pack name the dl-placement kind", () => {
+  assert.equal(builder.ADVISORY_KINDS.at(-1), "dl-placement");
+  const spec = fs.readFileSync(path.join(__dirname, "..", "..", "references", "adp-index-1.md"), "utf8");
+  assert.ok(spec.includes("(dl-placement,"), "adp-index-1.md lacks the dl-placement advisory");
+  const pack = fs.readFileSync(path.join(__dirname, "..", "..", "packs", "ledger-integrity.pack.md"), "utf8");
+  assert.ok(pack.includes("dl-placement {{advisory_counts.dl_placement}}"), "the pack lacks the count");
+  assert.ok(pack.includes("A dl-placement"), "the pack does not say what the kind means");
+});
+
 // A full chain written to the placement rule must read like any other log.
 // The ruling at the Phase 3 gate sits under the early heading, and the ledger
 // sits after the ticket list, so both zones still have to catch their lines.
@@ -893,7 +935,7 @@ test("a log with no canonical section is not a run, so its ad hoc sections raise
 });
 
 test("the contract's advisory paragraph and the ledger-integrity pack name the ad-hoc-excess kind", () => {
-  assert.equal(builder.ADVISORY_KINDS.at(-1), "ad-hoc-excess");
+  assert.ok(builder.ADVISORY_KINDS.includes("ad-hoc-excess"));
   const spec = fs.readFileSync(path.join(__dirname, "..", "..", "references", "adp-index-1.md"), "utf8");
   assert.ok(spec.includes("(ad-hoc-excess,"), "adp-index-1.md lacks the ad-hoc-excess advisory");
   const pack = fs.readFileSync(path.join(__dirname, "..", "..", "packs", "ledger-integrity.pack.md"), "utf8");

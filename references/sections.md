@@ -31,10 +31,13 @@ The Decision Log is the one exception. Its heading opens at the run's first entr
 before the Pre-Mortem Report, and a plain repeat `## Decision Log` heading continues the same log
 further down the chain. `references/artifacts/decision-log.md` owns where each entry goes. A
 Decision Log heading raises the run's phase in the index to 5 only when a Phase 4 section sits
-above it. A light log is the other case: no Phase 3 section sits above its Decision Log heading,
-and no Phase 2, 3, or 4 section sits below it. Implementation starts at the first heading that
-raises the phase, and the evidence row below counts from it. A run that logs a deferral at
-Phase 1 reads as Phase 5 only until it writes its Knowledge Gap Document.
+above it. A heading with no Phase 3 section above it is either a light log, which raises the
+phase, or a deferral or skipped phase logged early, which does not. The **Created:** phases of its
+entries decide: Phase 1 or 2 in every entry that names a phase means an early record. When no entry
+names a phase, a Phase 2, 3, or 4 section below the heading means an early record. Implementation
+starts at the first heading that raises the phase, and the evidence row below counts from it.
+`lintCorpus` reports an entry whose **Created:** names Phase 5 or later under a heading that sits
+above the first Phase 4 section as a `dl-placement` advisory.
 
 A companion section takes its place from its kind. The rule comes from a census of the thirty-three
 logs on record before this rule's own run. That census counted 168 non-canonical sections on
