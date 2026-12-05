@@ -122,6 +122,34 @@ test("an early Decision Log heading leaves the phase at the run's own phase unti
   assert.equal(builder.buildIndex([{path: "20261204-FX021-light/audit-log.md", text: light}], OPTS).tickets[0].phase, 5);
 });
 
+// A full chain written to the placement rule must read like any other log.
+// The ruling at the Phase 3 gate sits under the early heading, and the ledger
+// sits after the ticket list, so both zones still have to catch their lines.
+test("a full chain with an early Decision Log keeps every entry, ruling, and closure, and draws no advisory", () => {
+  const entry = id => `### [${id}] a choice\n- **Decision:** x\n- **Confidence:** HIGH\n- **Status:** OPEN\n\n`;
+  const text = "# Audit Log — FX-022\n\n" +
+    "## Problem Statement\nx\n\n## Knowledge Gap Document\nx\n\n## Recommendation Brief\nx\n\n" +
+    "## Decision Log\n\n" + entry("DL-001") + entry("DL-002") +
+    "## Pre-Mortem Report\n\n> Phase 3 gate confirmed.\n- **DL-002 CLOSED 2026-12-05 → INVALIDATED.** The developer rejected it at the gate.\n\nx\n\n" +
+    "## Implementation Authorization\nAll HIGH-likelihood items resolved: YES\n\n" +
+    "## Decision Log\n\n" + entry("DL-003") +
+    "## Test Adversary Document\nx\n\n## Confidence-Weighted PR Summary\nx\n\n## Deployment Risk Statement\nx\n\n" +
+    "## Obligation Ticket List\n" +
+    "| Ticket ID | Decision Log ref | Assumption to validate | Priority | Exit condition | Observation window |\n" +
+    "|---|---|---|---|---|---|\n" +
+    "| OT-FX022-1 | DL-003 | a | P2 | quiet → VALIDATED | 2026-12-30 |\n\n" +
+    "## Ledger — post-merge (2026-12-06)\n" +
+    "- **OT-FX022-1 CLOSED 2026-12-06 → VALIDATED.** quiet\n" +
+    "- **DL-001 CLOSED 2026-12-06 → VALIDATED.** held\n";
+  const p = "20261205-FX022-early-dl-chain/audit-log.md";
+  const t = builder.buildIndex([{path: p, text: text}], OPTS).tickets[0];
+  assert.equal(t.phase, 9);
+  assert.deepEqual(t.decisions.map(d => [d.id, d.outcome ?? null]),
+    [["DL-001", "VALIDATED"], ["DL-002", "INVALIDATED"], ["DL-003", null]]);
+  assert.deepEqual(t.watches.map(w => [w.wid, w.due, w.outcome]), [["OT-FX022-1", "2026-12-30", "VALIDATED"]]);
+  assert.deepEqual(builder.lintCorpus([{path: p, text: text}]), []);
+});
+
 test("a companion attributes to its phase but never clears missing", () => {
   const t = ticket(fixtureDoc(), "FX002");
   const oq = t.sections.find(s => s.title === "Open Questions");
