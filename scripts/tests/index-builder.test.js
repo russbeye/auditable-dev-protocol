@@ -96,6 +96,32 @@ test("a duplicate canonical heading demotes with a suffixed key", () => {
   assert.deepEqual(dup, {key: "sec-decision-log-1", title: "Decision Log", phase: null, canonical: false});
 });
 
+// A run logs from Phase 3 on, so its first Decision Log heading can sit above
+// the Pre-Mortem Report. We grow one log the way a run writes it and check
+// the phase at each step, then check a light log that has no Phase 3 section.
+test("an early Decision Log heading leaves the phase at the run's own phase until a Phase 4 section sits above a Decision Log", () => {
+  const entry = id => [`### [${id}] a choice`, "- **Decision:** x", "- **Confidence:** HIGH", "- **Status:** OPEN", ""];
+  const steps = [
+    ["## Problem Statement", "x", ""],
+    ["## Knowledge Gap Document", "x", "", "## Open Questions (resolve before Phase 3)", "1. q → a", ""],
+    ["## Recommendation Brief", "x", "", "## Decision Log", "", ...entry("DL-001")],
+    ["## Pre-Mortem Report", "x", "", "## Implementation Authorization", "All HIGH-likelihood items resolved: YES", ""],
+    ["## Decision Log", "", ...entry("DL-002")],
+  ];
+  const p = "20261204-FX020-early-dl/audit-log.md";
+  const seen = [];
+  let text = "# Audit Log — FX-020\n\n";
+  for (const step of steps){
+    text += step.join("\n") + "\n";
+    const t = builder.buildIndex([{path: p, text: text}], OPTS).tickets[0];
+    seen.push([t.phase, t.decisions.map(d => d.id).join(",")]);
+  }
+  assert.deepEqual(seen, [[1, ""], [2, ""], [3, "DL-001"], [4, "DL-001"], [5, "DL-001,DL-002"]]);
+  assert.deepEqual(builder.lintCorpus([{path: p, text: text}]), []);
+  const light = "# Audit Log — FX-021\n\n## Problem Statement\nx\n\n## Decision Log\n\n" + entry("DL-001").join("\n");
+  assert.equal(builder.buildIndex([{path: "20261204-FX021-light/audit-log.md", text: light}], OPTS).tickets[0].phase, 5);
+});
+
 test("a companion attributes to its phase but never clears missing", () => {
   const t = ticket(fixtureDoc(), "FX002");
   const oq = t.sections.find(s => s.title === "Open Questions");

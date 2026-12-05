@@ -24,7 +24,14 @@ sections sit in the log. That convention is not part of this vocabulary.
 
 A log is the canonical chain, then everything that happened after it. The chain is the fourteen
 canonical headings, once each. They come in the order that the phase templates in
-`references/artifacts/` list them, phase by phase. Every complete log on record writes them that way.
+`references/artifacts/` list them, phase by phase. Every complete log on record writes the other
+thirteen that way.
+
+The Decision Log is the one exception. Its heading opens at the run's first entry, which can come
+before the Pre-Mortem Report, and a plain repeat `## Decision Log` heading continues the same log
+further down the chain. `references/artifacts/decision-log.md` owns where each entry goes. A
+Decision Log heading raises the run's phase in the index to 5 only when a Phase 4 section sits
+above it, or no Phase 3 section does, so the board shows the phase the run is in.
 
 A companion section takes its place from its kind. The rule comes from a census of the thirty-three
 logs on record before this rule's own run. That census counted 168 non-canonical sections on

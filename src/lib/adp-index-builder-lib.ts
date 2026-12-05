@@ -354,9 +354,22 @@ function buildTicket(dir: string, logText: string | null | undefined): I.Ticket{
     const parsed = P.parseSections(logText);
     const keys = P.sectionKeys(parsed.secs);
     const seenRows: Set<P.SectionMeta> = new Set();
+    let below3 = false, below4 = false;
     parsed.secs.forEach((sec, i) => {
       const row = P.metaFor(sec.title);
       let secPhase: number | null = null;
+      /* A run logs from Phase 3 on, so a Decision Log heading can sit above
+         the Pre-Mortem Report while the run is still at Phase 3 or 4. We let
+         a Decision Log raise the phase only below a Phase 4 section, or in a
+         light log that has no Phase 3 section above it. A repeat heading
+         counts too, because it carries the Phase 5 entries of a log whose
+         first heading came early. */
+      if (row.tag){
+        const n = Number(row.tag.slice(1));
+        if ((n !== 5 || below4 || !below3) && n > phase) phase = n;
+        if (n === 3) below3 = true;
+        if (n === 4) below4 = true;
+      }
       // The first section matching a registry row owns it. A repeat of the
       // same row demotes to non-canonical instead of overwriting the first.
       if (row.tag && !seenRows.has(row)){
@@ -365,7 +378,6 @@ function buildTicket(dir: string, logText: string | null | undefined): I.Ticket{
         if (row === ARTIFACT_ROW[secPhase - 1] || row === PHASE_ROW[secPhase - 1]){
           present[secPhase] = true;
         }
-        if (secPhase > phase) phase = secPhase;
       }
       sections.push({key: keys[i], title: sec.title, phase: secPhase, canonical: secPhase !== null});
       const toks = harvestTokens(withoutFences(sec.body.join("\n")), false);

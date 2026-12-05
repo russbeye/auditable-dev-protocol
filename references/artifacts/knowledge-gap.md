@@ -6,5 +6,5 @@
 | ...   | ...                | ...              |
 
 ## Open Questions (resolve before Phase 3)
-1. [question] → [resolution OR: ACCEPTED UNKNOWN — logged to Decision Log]
+1. [question] → [the developer's answer OR: UNANSWERED — carried to Phase 3]
 ```

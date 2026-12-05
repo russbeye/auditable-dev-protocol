@@ -73,6 +73,23 @@ test("SKILL.md tells a run to read the Decision Log template before its first en
   assert.doesNotMatch(skill, /Phases \d to \d, read/, "a phase range still limits the read");
 });
 
+// Decisions start at Phase 3, so the Decision Log can open above the
+// Pre-Mortem Report. The template file owns where an entry goes, because a
+// run reads that file before its first entry. A text that still ties the
+// Decision Log to Phase 5, or a Phase 2 text that still logs an accepted
+// unknown, would send a run back to the old rule.
+test("the Decision Log template says where an entry goes, and no protocol text ties the Decision Log to Phase 5 or to Phase 2", () => {
+  const read = (f: string) => fs.readFileSync(path.join(ROOT, f), "utf8").replace(/\s+/g, " ");
+  const template = read("references/artifacts/decision-log.md");
+  assert.match(template, /Write each entry under the last ## Decision Log heading in the log when no other section follows that heading\./);
+  assert.match(template, /Otherwise open a new ## Decision Log heading at the end of the log/);
+  assert.match(template, /goes at the start of the next section that the run writes/);
+  assert.doesNotMatch(read("SKILL.md"), /opens in Phase 5/);
+  for (const f of ["references/phases/phase-2-literature-review.md", "references/artifacts/knowledge-gap.md"])
+    assert.doesNotMatch(read(f), /accepted unknown|logged to Decision Log/i, f);
+  assert.match(read("references/phases/phase-3-hypothesis.md"), /Log each unanswered Open Question that the recommendation rests on/);
+});
+
 // The model reads the front matter description before the skill loads and the
 // "When to run it" section after, so the two must give one answer. When they
 // disagreed, the description started runs that the body only offered. We
