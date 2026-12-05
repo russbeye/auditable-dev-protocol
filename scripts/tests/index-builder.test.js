@@ -122,6 +122,33 @@ test("an early Decision Log heading leaves the phase at the run's own phase unti
   assert.equal(builder.buildIndex([{path: "20261204-FX021-light/audit-log.md", text: light}], OPTS).tickets[0].phase, 5);
 });
 
+// A run can log a declared deferral at Phase 1, before any Phase 3 section.
+// Its log looks like a light log until the run writes its next section, so
+// the section below the heading is what tells the two shapes apart.
+test("a Decision Log written at Phase 1 stops counting as Phase 5 once an earlier-phase section follows it", () => {
+  const entry = id => `### [${id}] a choice\n- **Decision:** x\n- **Confidence:** HIGH\n- **Status:** OPEN\n\n`;
+  const evidence = "## Verification record (2026-12-05)\nx\n\n";
+  const steps = [
+    "## Problem Statement\nx\n\n## Decision Log\n\n" + entry("DL-001"),
+    "## Knowledge Gap Document\nx\n\n",
+    "## Recommendation Brief\nx\n\n" + evidence,
+    "## Pre-Mortem Report\nx\n\n## Implementation Authorization\nYES\n\n",
+    "## Decision Log\n\n" + entry("DL-002"),
+  ];
+  const p = "20261205-FX026-phase-1-deferral/audit-log.md";
+  const seen = [];
+  let text = "# Audit Log — FX-026\n\n";
+  for (const step of steps){
+    text += step;
+    seen.push(builder.buildIndex([{path: p, text: text}], OPTS).tickets[0].phase);
+  }
+  assert.deepEqual(seen, [5, 2, 3, 4, 5]);
+  assert.deepEqual(builder.lintCorpus([{path: p, text: text}]),
+    [{dir: "20261205-FX026-phase-1-deferral", id: "sec-verification-record-2026-12-05", finding: "misplaced", after: "sec-decision-log-1"}]);
+  const skipped = "# Audit Log — FX-027\n\n## Problem Statement\nx\n\n## Knowledge Gap Document\nx\n\n## Decision Log\n\n" + entry("DL-001");
+  assert.equal(builder.buildIndex([{path: "20261205-FX027-skip-3-4/audit-log.md", text: skipped}], OPTS).tickets[0].phase, 5);
+});
+
 // A full chain written to the placement rule must read like any other log.
 // The ruling at the Phase 3 gate sits under the early heading, and the ledger
 // sits after the ticket list, so both zones still have to catch their lines.

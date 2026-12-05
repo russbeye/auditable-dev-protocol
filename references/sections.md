@@ -31,9 +31,10 @@ The Decision Log is the one exception. Its heading opens at the run's first entr
 before the Pre-Mortem Report, and a plain repeat `## Decision Log` heading continues the same log
 further down the chain. `references/artifacts/decision-log.md` owns where each entry goes. A
 Decision Log heading raises the run's phase in the index to 5 only when a Phase 4 section sits
-above it, or no Phase 3 section does. Implementation starts at that Decision Log heading, and the
-evidence row below counts from it. A log with a Decision Log and no Phase 3 section reads as
-Phase 5, as a light run must. So a run that logs a declared deferral at Phase 1 also shows Phase 5.
+above it. A light log is the other case: no Phase 3 section sits above its Decision Log heading,
+and no Phase 2, 3, or 4 section sits below it. Implementation starts at the first heading that
+raises the phase, and the evidence row below counts from it. A run that logs a deferral at
+Phase 1 reads as Phase 5 only until it writes its Knowledge Gap Document.
 
 A companion section takes its place from its kind. The rule comes from a census of the thirty-three
 logs on record before this rule's own run. That census counted 168 non-canonical sections on

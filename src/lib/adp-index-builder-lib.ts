@@ -323,16 +323,20 @@ function dlSectionIndex(secs: readonly {title: string}[]): number{
 /* A run logs from Phase 3 on, so its first Decision Log heading can sit above
    the Pre-Mortem Report while the run is still at Phase 3 or 4. We say that
    implementation starts at the first Decision Log section with a Phase 4
-   section above it, or with no Phase 3 section above it, as in a light log.
-   The phase and the evidence zone both ask this one helper, so the board and
-   the lint always agree on where Phase 5 begins. */
+   section above it. A light log also counts, which is one with no Phase 3
+   section above its Decision Log and no Phase 2, 3, or 4 section below it.
+   A run that logs a deferral at Phase 1 writes its Knowledge Gap Document
+   below the heading, and that section tells the two shapes apart. The phase
+   and the evidence zone both ask this one helper, so the board and the lint
+   always agree on where Phase 5 begins. */
 function phaseDlIndex(secs: readonly {title: string}[]): number{
+  const tags = secs.map(sec => P.metaFor(sec.title).tag);
+  const lastEarly = Math.max(tags.lastIndexOf("P2"), tags.lastIndexOf("P3"), tags.lastIndexOf("P4"));
   let below3 = false, below4 = false;
-  for (let i = 0; i < secs.length; i++){
-    const tag = P.metaFor(secs[i].title).tag;
-    if (tag === "P5" && (below4 || !below3)) return i;
-    if (tag === "P3") below3 = true;
-    if (tag === "P4") below4 = true;
+  for (let i = 0; i < tags.length; i++){
+    if (tags[i] === "P5" && (below4 || (!below3 && i > lastEarly))) return i;
+    if (tags[i] === "P3") below3 = true;
+    if (tags[i] === "P4") below4 = true;
   }
   return -1;
 }
