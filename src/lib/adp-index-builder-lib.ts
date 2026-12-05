@@ -96,6 +96,24 @@ function placeAdditive(obj: Record<string, unknown>, core: readonly string[], ad
   for (const k of Object.keys(all).sort()) obj[k] = all[k];
 }
 
+/* The phase each card in one section names in its Created field, in card
+   order. Created is free text, so we take only a "Phase N" it states. A card
+   dated by a review round, or with no phase at all, gives null. */
+function cardPhases(sec: P.Section): {id: string, phase: number | null}[]{
+  const out: {id: string, phase: number | null}[] = [];
+  for (const entry of P.parseDLEntries(sec.body.join("\n")).entries){
+    const hm = entry.head.match(/^\[([^\]]+)\]/);
+    if (!hm || !I.RE_DL.test(hm[1].trim())) continue;
+    let phase: number | null = null;
+    for (const f of P.parseDLFields(P.dlSplitBody(entry.lines).fieldLines)){
+      const m = f.label.toLowerCase() === "created" ? f.value.match(/\bPhase\s+(\d+)/i) : null;
+      if (m) phase = Number(m[1]);
+    }
+    out.push({id: hm[1].trim(), phase: phase});
+  }
+  return out;
+}
+
 function harvestDecisions(secs: readonly P.Section[]): I.Decision[]{
   const decisions: I.Decision[] = [];
   const ids: Set<string> = new Set();
@@ -320,6 +338,34 @@ function dlSectionIndex(secs: readonly {title: string}[]): number{
   return secs.findIndex(sec => P.metaFor(sec.title).tag === "P5");
 }
 
+/* A run logs from Phase 3 on, so its first Decision Log heading can sit above
+   the Pre-Mortem Report while the run is still at Phase 3 or 4. We say that
+   implementation starts at the first Decision Log section with a Phase 4
+   section above it. A Decision Log with no Phase 3 section above it is either
+   a light log, which counts, or a run that logged a deferral or a skipped
+   phase early, which does not. The Created phases of its cards tell the two
+   apart first: Phase 1 or 2 everywhere means an early record. When no card
+   names a phase, a Phase 2, 3, or 4 section below the heading marks the
+   early run instead. The phase and the evidence zone both ask this one
+   helper, so the board and the lint always agree on where Phase 5 begins. */
+function phaseDlIndex(secs: readonly P.Section[]): number{
+  const tags = secs.map(sec => P.metaFor(sec.title).tag);
+  const lastEarly = Math.max(tags.lastIndexOf("P2"), tags.lastIndexOf("P3"), tags.lastIndexOf("P4"));
+  let below3 = false, below4 = false;
+  for (let i = 0; i < tags.length; i++){
+    if (tags[i] === "P5"){
+      if (below4) return i;
+      if (!below3){
+        const named = cardPhases(secs[i]).map(c => c.phase).filter(p => p !== null);
+        if (named.length ? named.some(p => p >= 3) : i > lastEarly) return i;
+      }
+    }
+    if (tags[i] === "P3") below3 = true;
+    if (tags[i] === "P4") below4 = true;
+  }
+  return -1;
+}
+
 // The one place both the build and the lint compute a ticket's ledger, so
 // they can never disagree about what landed.
 function ledgerOf(secs: readonly P.Section[], watchFrom: number): Ledger{
@@ -344,7 +390,7 @@ function inferState(scanText: string, present: Record<number, boolean>): I.State
 function buildTicket(dir: string, logText: string | null | undefined): I.Ticket{
   const name = parseDirName(dir);
   let title: string | null = null, state: I.State = "open", stateSource: I.StateSource = "inferred", pr: string | null = null, merged: string | null = null;
-  let phase = 0;
+  let phase = 0, runPhase = 0;
   const sections: I.Section[] = [], refs: I.Refs = {}, missing: string[] = [];
   let decisions: I.Decision[] = [], watches: I.Watch[] = [], premortem: I.PremortemRow[] = [];
   const present: Record<number, boolean> = {};
@@ -354,18 +400,27 @@ function buildTicket(dir: string, logText: string | null | undefined): I.Ticket{
     const parsed = P.parseSections(logText);
     const keys = P.sectionKeys(parsed.secs);
     const seenRows: Set<P.SectionMeta> = new Set();
+    const dlFrom = phaseDlIndex(parsed.secs);
     parsed.secs.forEach((sec, i) => {
       const row = P.metaFor(sec.title);
       let secPhase: number | null = null;
+      /* The run's phase ignores a Decision Log section above the point where
+         implementation starts. A repeat heading counts, because it carries
+         the Phase 5 entries of a log whose first heading came early. The
+         contract's phase stays the highest canonical phase below. */
+      if (row.tag){
+        const n = Number(row.tag.slice(1));
+        if ((n !== 5 || (dlFrom !== -1 && i >= dlFrom)) && n > runPhase) runPhase = n;
+      }
       // The first section matching a registry row owns it. A repeat of the
       // same row demotes to non-canonical instead of overwriting the first.
       if (row.tag && !seenRows.has(row)){
         seenRows.add(row);
         secPhase = Number(row.tag.slice(1));
+        if (secPhase > phase) phase = secPhase;
         if (row === ARTIFACT_ROW[secPhase - 1] || row === PHASE_ROW[secPhase - 1]){
           present[secPhase] = true;
         }
-        if (secPhase > phase) phase = secPhase;
       }
       sections.push({key: keys[i], title: sec.title, phase: secPhase, canonical: secPhase !== null});
       const toks = harvestTokens(withoutFences(sec.body.join("\n")), false);
@@ -428,6 +483,9 @@ function buildTicket(dir: string, logText: string | null | undefined): I.Ticket{
   // premortem is additive and optional, so a log with no Pre-Mortem table
   // carries no key rather than an empty array.
   if (premortem.length) ticket.premortem = premortem;
+  // run_phase is additive too. It appears only when the run's phase differs
+  // from the contract's phase, so most tickets never carry it.
+  if (runPhase !== phase) ticket.run_phase = runPhase;
   return ticket;
 }
 
@@ -517,7 +575,7 @@ function byteOffset(text: string, at: number): number{
    documents them. Exported so a consumer that groups or counts findings
    adds a new kind here once instead of growing a second list. */
 const ADVISORY_KINDS: AdvisoryKind[] = ["phantom", "contradiction", "dead-anchor", "near-miss",
-  "wid-shape", "misplaced", "control-byte", "undated-window", "ad-hoc-excess"];
+  "wid-shape", "misplaced", "control-byte", "undated-window", "ad-hoc-excess", "dl-placement"];
 // references/sections.md allows a run one or two ad hoc sections at most.
 const AD_HOC_LIMIT = 2;
 
@@ -574,7 +632,8 @@ function lintCorpus(files: readonly IndexFile[]): Advisory[]{
     }
     /* The section order convention in references/sections.md owns this rule. Amendments,
        reviews, status notes, and ledgers follow the Obligation Ticket List,
-       and evidence follows the Decision Log. A companion ahead of its pivot
+       and evidence follows the Decision Log section where implementation
+       starts, which phaseDlIndex finds. A companion ahead of its pivot
        is named with the key it should follow. A log that has no ticket
        list yet ends its chain at its last canonical section, and a log
        with no Decision Log gives evidence no zone, so we leave it alone.
@@ -590,7 +649,7 @@ function lintCorpus(files: readonly IndexFile[]): Advisory[]{
     if (canon.length){
       const otl = rows.findIndex(s => s.canonical && s.phase === 9);
       const chainEnd = otl === -1 ? canon[canon.length - 1] : otl;
-      const dl = dlSectionIndex(rows);
+      const dl = phaseDlIndex(secs);
       rows.forEach((s, i) => {
         if (s.canonical) return;
         const kind = P.metaFor(s.title).kind;
@@ -606,6 +665,19 @@ function lintCorpus(files: readonly IndexFile[]): Advisory[]{
          here. */
       const adHoc = rows.filter(s => P.metaFor(s.title).kind === "ad-hoc").length;
       if (adHoc > AD_HOC_LIMIT) add(dir + "/audit-log.md", "ad-hoc-excess");
+      /* A run appends each entry at the end of the log, so an early Decision
+         Log heading holds only what the run wrote before its Pre-Mortem
+         Report. A card there that names Phase 5 or later was inserted above
+         a section that already existed. A Phase 4 card is fine, because a
+         run can log a Phase 4 decision before it writes the Pre-Mortem. */
+      const tags = secs.map(sec => P.metaFor(sec.title).tag);
+      const firstP4 = tags.indexOf("P4");
+      tags.forEach((tag, i) => {
+        if (tag !== "P5" || firstP4 === -1 || firstP4 < i) return;
+        for (const c of cardPhases(secs[i])){
+          if (c.phase !== null && c.phase >= 5) add(c.id, "dl-placement");
+        }
+      });
     }
     // A control-byte is a raw control byte, which SKILL.md's Encoding subsection rules out.
     for (const m of text.matchAll(RE_CONTROL)){
@@ -630,7 +702,7 @@ export type {IndexFile, BuildIndexOptions, AdvisoryKind, Advisory};
 interface IndexFile {path: string; text?: string}
 interface BuildIndexOptions {project?: string | null; generated?: string | null; source?: I.Source | null}
 type AdvisoryKind = "phantom" | "contradiction" | "dead-anchor" | "near-miss" | "wid-shape" | "misplaced" |
-  "control-byte" | "undated-window" | "ad-hoc-excess";
+  "control-byte" | "undated-window" | "ad-hoc-excess" | "dl-placement";
 type Advisory =
   | {dir: string, id: string, finding: Exclude<AdvisoryKind, "misplaced" | "control-byte">}
   | {dir: string, id: string, finding: "misplaced", after: string}

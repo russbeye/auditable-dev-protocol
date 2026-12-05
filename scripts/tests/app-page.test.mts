@@ -327,16 +327,21 @@ function withoutChip(want: Snapshot): Snapshot {
    string, then every remaining entry must match in order: the pack names,
    the filled text, and the guide to writing a pack. */
 /* The baseline records the ledger-integrity pack with eight advisory kinds,
-   and the pack now lists nine. We write the ninth kind into the baseline's
-   count line, prose, and slot list, so the rest of the record still compares
-   as frozen. Each old phrase must be present, so a baseline that drifts
+   and the pack now lists ten. We write the ninth and tenth kinds into the
+   baseline's count line, prose, and slot list, in the order they joined, so
+   the rest of the record still compares as frozen. Each old phrase must be present, so a baseline that drifts
    fails here instead of passing by accident. */
 const PACK_LIFT: [string, string][] = [
   [" · undated-window 0 LEDGER", " · undated-window 0 · ad-hoc-excess 0 LEDGER"],
   ["date it. Fix each by appending", "date it. An ad-hoc-excess is a log with more than the two ad hoc sections a run " +
     "may write, named with its path. Its sections stay where they landed: either the run passed the limit, or a heading " +
     "is a companion the section registry does not know yet. Fix every other kind by appending"],
-  ["{{advisory_counts.undated_window}} {{#advisories}}", "{{advisory_counts.undated_window}} {{advisory_counts.ad_hoc_excess}} {{#advisories}}"]
+  ["{{advisory_counts.undated_window}} {{#advisories}}", "{{advisory_counts.undated_window}} {{advisory_counts.ad_hoc_excess}} {{#advisories}}"],
+  [" · ad-hoc-excess 0 LEDGER", " · ad-hoc-excess 0 · dl-placement 0 LEDGER"],
+  ["does not know yet. Fix every other kind", "does not know yet. A dl-placement is a Decision Log entry created at Phase 5 or " +
+    "later under an early Decision Log heading, above the Pre-Mortem Report, named with its id. It stays where it landed, " +
+    "because a run appends each entry at the end of the log. Fix every other kind"],
+  ["{{advisory_counts.ad_hoc_excess}} {{#advisories}}", "{{advisory_counts.ad_hoc_excess}} {{advisory_counts.dl_placement}} {{#advisories}}"]
 ];
 function repacked(main: Region, pack: string): Region {
   if (pack !== "ledger-integrity") return main;

@@ -112,8 +112,8 @@ Phase 9  Obligations        → Obligation Ticket List
 ```
 
 Each artifact feeds the next, and no artifact starts while the prior one has open items. The Decision
-Log is the spine. It opens in Phase 5 and stays live through Phase 8. It is also the first thing you
-open when something breaks.
+Log is the spine. It opens at the run's first entry and stays live through Phase 8. It is also the
+first thing you open when something breaks.
 
 **Persist everything to one audit-log file, written live.** Every run has a task id. Take it from the
 filled prompt's `task.id`. When no filled prompt exists, derive a short, stable kebab-case slug. At

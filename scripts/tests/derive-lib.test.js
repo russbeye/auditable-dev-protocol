@@ -132,6 +132,17 @@ test("a quiet in-review ticket shows its phase line", () => {
     {reasons: [{txt: "PHASE 7 · IN-REVIEW", tone: "warn"}], more: 0});
 });
 
+// A run that opens its Decision Log at Phase 3 has phase 5 in the index and
+// run_phase 3. The ribbon and the current-section mark follow the run.
+test("an open ticket with run_phase shows and marks the run's phase, not the highest canonical one", () => {
+  const t = ticket({state: "open", phase: 5, run_phase: 3});
+  assert.equal(D.runPhase(t), 3);
+  assert.equal(D.runPhase(ticket({state: "open", phase: 4})), 4);
+  assert.deepEqual(D.ribbonModel(t, TODAY), {reasons: [{txt: "PHASE 3 · OPEN", tone: "warn"}], more: 0});
+  const brief = {key: "sec-recommendation-brief", title: "Recommendation Brief", phase: 3, canonical: true, missing: false};
+  assert.deepEqual(D.sectionState(t, brief, TODAY), {label: "current", tone: "accent"});
+});
+
 test("a quiet shipped ticket names its next watch date, or the closed loop", () => {
   const waiting = ticket({state: "shipped", watches: [
     watch({anchored: true, due: "2026-12-24"}), watch({wid: "OT-2", anchored: true, due: "2026-10-01"})

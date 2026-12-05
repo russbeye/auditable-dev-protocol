@@ -31,5 +31,13 @@ the entry it replaces, so the full chain of choices stays on the record. Gate co
 any other block material — blockquotes, fenced code, tables — go before the section's first
 entry, never inside one; within an entry, nothing follows the fields.
 
+Write each entry under the last ## Decision Log heading in the log when no other section follows
+that heading. Otherwise open a new ## Decision Log heading at the end of the log, and write the
+entry there. The first such heading is the canonical one, and each later heading continues the same
+log. Decisions start at Phase 3, so a run's first entry comes at Phase 3 or later. Two records may
+come earlier: a skipped phase, logged when the skip happens, and a declared deferral, logged at
+Phase 1. Block material that comes after an entry, such as a gate confirmation, goes at the start
+of the next section that the run writes, before that section's template text.
+
 [repeat per non-trivial decision]
 ```

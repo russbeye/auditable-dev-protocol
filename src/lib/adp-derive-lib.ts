@@ -108,7 +108,7 @@ function ribbonModel(t: Ticket, today: string): RibbonModel{
   if (reasons.length)
     return {reasons: reasons.slice(0, 2), more: Math.max(0, reasons.length - 2)};
   if (t.state === "open" || t.state === "in-review")
-    return {reasons: [{txt: "PHASE " + t.phase + " · " + t.state.toUpperCase(), tone: "warn"}], more: 0};
+    return {reasons: [{txt: "PHASE " + runPhase(t) + " · " + t.state.toUpperCase(), tone: "warn"}], more: 0};
   const up = t.watches.filter(w => !w.closed && w.anchored && daysUntil(w.due!, today) >= 0)
     .sort((a, b) => daysUntil(a.due!, today) - daysUntil(b.due!, today));
   const st = t.state.toUpperCase();
@@ -179,7 +179,7 @@ function sectionState(t: Ticket, en: SectionEntry, today: string): SectionState{
     if (t.watches.some(w => !w.anchored && !w.closed))
       return {label: "unanchored watches", tone: "warn"};
   }
-  if ((t.state === "open" || t.state === "in-review") && en.phase === t.phase)
+  if ((t.state === "open" || t.state === "in-review") && en.phase === runPhase(t))
     return {label: "current", tone: "accent"};
   return {label: "complete", tone: "ok"};
 }
@@ -370,7 +370,16 @@ function sortRows<T>(rows: T[], k: string, d: number, acc: SortAccessors<T>): T[
   });
 }
 
-export {GROUPS, CONF_KINDS, STATUS_KINDS, daysUntil, dueState, dueLabel, statusKind, decisionKind,
+/* The phase the run is in. The index carries run_phase only when it differs
+   from phase, which is the highest canonical phase present. That happens
+   when a run writes its first Decision Log heading before its Pre-Mortem
+   Report, so every screen that shows or opens the run's current phase reads
+   it here. */
+function runPhase(t: Ticket): number{
+  return t.run_phase ?? t.phase;
+}
+
+export {GROUPS, CONF_KINDS, STATUS_KINDS, runPhase, daysUntil, dueState, dueLabel, statusKind, decisionKind,
   coveringWatch, settledWatch, canonicalSection, unwatchedOpen, attentionReasons, needsAttention,
   ribbonModel, railGroups, sectionEntries, sectionState, sectionItems, citingSections, ticketTokens,
   watchboardRows, ledgerRows, calibrationModel, sortRows};
