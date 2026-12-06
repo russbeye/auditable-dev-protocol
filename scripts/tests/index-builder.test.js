@@ -96,6 +96,147 @@ test("a duplicate canonical heading demotes with a suffixed key", () => {
   assert.deepEqual(dup, {key: "sec-decision-log-1", title: "Decision Log", phase: null, canonical: false});
 });
 
+// A run logs from Phase 3 on, so its first Decision Log heading can sit above
+// the Pre-Mortem Report. We grow one log the way a run writes it and check
+// both phases at each step. The contract's phase is the highest canonical
+// phase, and run_phase appears only while the run sits below it.
+test("an early Decision Log heading leaves run_phase at the run's own phase until a Phase 4 section sits above a Decision Log, and phase stays the highest canonical phase", () => {
+  const entry = id => [`### [${id}] a choice`, "- **Decision:** x", "- **Confidence:** HIGH", "- **Status:** OPEN", ""];
+  const steps = [
+    ["## Problem Statement", "x", ""],
+    ["## Knowledge Gap Document", "x", "", "## Open Questions (resolve before Phase 3)", "1. q → a", ""],
+    ["## Recommendation Brief", "x", "", "## Decision Log", "", ...entry("DL-001")],
+    ["## Pre-Mortem Report", "x", "", "## Implementation Authorization", "All HIGH-likelihood items resolved: YES", ""],
+    ["## Decision Log", "", ...entry("DL-002")],
+  ];
+  const p = "20261204-FX020-early-dl/audit-log.md";
+  const seen = [];
+  let text = "# Audit Log — FX-020\n\n";
+  for (const step of steps){
+    text += step.join("\n") + "\n";
+    const t = builder.buildIndex([{path: p, text: text}], OPTS).tickets[0];
+    seen.push([t.phase, t.run_phase ?? null, t.decisions.map(d => d.id).join(",")]);
+  }
+  assert.deepEqual(seen, [[1, null, ""], [2, null, ""], [5, 3, "DL-001"], [5, 4, "DL-001"], [5, null, "DL-001,DL-002"]]);
+  assert.deepEqual(builder.lintCorpus([{path: p, text: text}]), []);
+  const light = "# Audit Log — FX-021\n\n## Problem Statement\nx\n\n## Decision Log\n\n" + entry("DL-001").join("\n");
+  assert.equal(builder.buildIndex([{path: "20261204-FX021-light/audit-log.md", text: light}], OPTS).tickets[0].phase, 5);
+});
+
+// A run can log a declared deferral at Phase 1, before any Phase 3 section.
+// Its log looks like a light log until the run writes its next section, so
+// the section below the heading is what tells the two shapes apart.
+test("a Decision Log written at Phase 1 stops counting as Phase 5 once an earlier-phase section follows it", () => {
+  const entry = id => `### [${id}] a choice\n- **Decision:** x\n- **Confidence:** HIGH\n- **Status:** OPEN\n\n`;
+  const evidence = "## Verification record (2026-12-05)\nx\n\n";
+  const steps = [
+    "## Problem Statement\nx\n\n## Decision Log\n\n" + entry("DL-001"),
+    "## Knowledge Gap Document\nx\n\n",
+    "## Recommendation Brief\nx\n\n" + evidence,
+    "## Pre-Mortem Report\nx\n\n## Implementation Authorization\nYES\n\n",
+    "## Decision Log\n\n" + entry("DL-002"),
+  ];
+  const p = "20261205-FX026-phase-1-deferral/audit-log.md";
+  const seen = [];
+  let text = "# Audit Log — FX-026\n\n";
+  for (const step of steps){
+    text += step;
+    const t = builder.buildIndex([{path: p, text: text}], OPTS).tickets[0];
+    seen.push(t.run_phase ?? t.phase);
+  }
+  assert.deepEqual(seen, [5, 2, 3, 4, 5]);
+  assert.deepEqual(builder.lintCorpus([{path: p, text: text}]),
+    [{dir: "20261205-FX026-phase-1-deferral", id: "sec-verification-record-2026-12-05", finding: "misplaced", after: "sec-decision-log-1"}]);
+  const skipped = "# Audit Log — FX-027\n\n## Problem Statement\nx\n\n## Knowledge Gap Document\nx\n\n## Decision Log\n\n" + entry("DL-001");
+  assert.equal(builder.buildIndex([{path: "20261205-FX027-skip-3-4/audit-log.md", text: skipped}], OPTS).tickets[0].phase, 5);
+});
+
+// Before the next section lands, an early record and a light log have the
+// same sections. Only the phase each card names in Created tells them apart,
+// and a light log that later grows an earlier-phase section keeps Phase 5
+// when its cards say it implemented.
+test("a Decision Log with no Phase 3 section above it takes its phase from the Created phases its cards name", () => {
+  const card = (id, created) => `### [${id}] a choice\n- **Decision:** x\n- **Confidence:** HIGH\n` +
+    (created ? `- **Created:** 2026-12-05 / ${created}\n` : "") + "- **Status:** OPEN\n\n";
+  const ticketOf = (name, body) => builder.buildIndex([{path: `20261205-${name}/audit-log.md`,
+    text: "# Audit Log — " + name + "\n\n## Problem Statement\nx\n\n" + body}], OPTS).tickets[0];
+  const phase = (name, body) => { const t = ticketOf(name, body); return t.run_phase ?? t.phase; };
+  assert.equal(phase("FX028-deferral", "## Decision Log\n\n" + card("DL-001", "Phase 1")), 1);
+  assert.equal(phase("FX029-skip-3", "## Knowledge Gap Document\nx\n\n## Decision Log\n\n" + card("DL-001", "Phase 2")), 2);
+  assert.equal(phase("FX030-light", "## Decision Log\n\n" + card("DL-001", "Phase 5") + "## Open Questions\n1. q\n\n"), 5);
+  assert.equal(phase("FX031-mixed", "## Decision Log\n\n" + card("DL-001", "Phase 1") + card("DL-002", "Phase 5")), 5);
+  assert.equal(phase("FX032-review-round", "## Decision Log\n\n" + card("DL-001", "review round 2")), 5);
+  assert.equal(phase("FX033-no-phase-then-p2", "## Decision Log\n\n" + card("DL-001", null) + "## Knowledge Gap Document\nx\n\n"), 2);
+});
+
+// The placement rule appends every entry at the end of the log, so an entry
+// that names Phase 5 under an early heading was inserted above the Pre-Mortem
+// Report. A Phase 4 entry there is allowed, and so is any entry under a
+// heading that sits below a Phase 4 section.
+test("an entry created at Phase 5 or later under an early Decision Log heading is a dl-placement advisory", () => {
+  const card = (id, created) => `### [${id}] a choice\n- **Decision:** x\n- **Confidence:** HIGH\n- **Created:** 2026-12-05 / ${created}\n- **Status:** OPEN\n\n`;
+  const text = "# Audit Log — FX-034\n\n## Problem Statement\nx\n\n## Recommendation Brief\nx\n\n## Decision Log\n\n" +
+    card("DL-001", "Phase 3") + card("DL-002", "Phase 4") + card("DL-003", "Phase 5") + card("DL-004", "Phase 6") +
+    "## Pre-Mortem Report\nx\n\n## Implementation Authorization\nYES\n\n## Decision Log\n\n" + card("DL-005", "Phase 5");
+  assert.deepEqual(builder.lintCorpus([{path: "20261205-FX034-inserted/audit-log.md", text: text}]), [
+    {dir: "20261205-FX034-inserted", id: "DL-003", finding: "dl-placement"},
+    {dir: "20261205-FX034-inserted", id: "DL-004", finding: "dl-placement"}]);
+  const light = "# Audit Log — FX-035\n\n## Problem Statement\nx\n\n## Decision Log\n\n" + card("DL-001", "Phase 5");
+  assert.deepEqual(builder.lintCorpus([{path: "20261205-FX035-light/audit-log.md", text: light}]), []);
+});
+
+test("the contract's advisory paragraph and the ledger-integrity pack name the dl-placement kind", () => {
+  assert.equal(builder.ADVISORY_KINDS.at(-1), "dl-placement");
+  const spec = fs.readFileSync(path.join(__dirname, "..", "..", "references", "adp-index-1.md"), "utf8");
+  assert.ok(spec.includes("(dl-placement,"), "adp-index-1.md lacks the dl-placement advisory");
+  const pack = fs.readFileSync(path.join(__dirname, "..", "..", "packs", "ledger-integrity.pack.md"), "utf8");
+  assert.ok(pack.includes("dl-placement {{advisory_counts.dl_placement}}"), "the pack lacks the count");
+  assert.ok(pack.includes("A dl-placement"), "the pack does not say what the kind means");
+});
+
+// A full chain written to the placement rule must read like any other log.
+// The ruling at the Phase 3 gate sits under the early heading, and the ledger
+// sits after the ticket list, so both zones still have to catch their lines.
+test("a full chain with an early Decision Log keeps every entry, ruling, and closure, and draws no advisory", () => {
+  const entry = id => `### [${id}] a choice\n- **Decision:** x\n- **Confidence:** HIGH\n- **Status:** OPEN\n\n`;
+  const text = "# Audit Log — FX-022\n\n" +
+    "## Problem Statement\nx\n\n## Knowledge Gap Document\nx\n\n## Recommendation Brief\nx\n\n" +
+    "## Decision Log\n\n" + entry("DL-001") + entry("DL-002") +
+    "## Pre-Mortem Report\n\n> Phase 3 gate confirmed.\n- **DL-002 CLOSED 2026-12-05 → INVALIDATED.** The developer rejected it at the gate.\n\nx\n\n" +
+    "## Implementation Authorization\nAll HIGH-likelihood items resolved: YES\n\n" +
+    "## Decision Log\n\n" + entry("DL-003") +
+    "## Test Adversary Document\nx\n\n## Confidence-Weighted PR Summary\nx\n\n## Deployment Risk Statement\nx\n\n" +
+    "## Obligation Ticket List\n" +
+    "| Ticket ID | Decision Log ref | Assumption to validate | Priority | Exit condition | Observation window |\n" +
+    "|---|---|---|---|---|---|\n" +
+    "| OT-FX022-1 | DL-003 | a | P2 | quiet → VALIDATED | 2026-12-30 |\n\n" +
+    "## Ledger — post-merge (2026-12-06)\n" +
+    "- **OT-FX022-1 CLOSED 2026-12-06 → VALIDATED.** quiet\n" +
+    "- **DL-001 CLOSED 2026-12-06 → VALIDATED.** held\n";
+  const p = "20261205-FX022-early-dl-chain/audit-log.md";
+  const t = builder.buildIndex([{path: p, text: text}], OPTS).tickets[0];
+  assert.equal(t.phase, 9);
+  assert.deepEqual(t.decisions.map(d => [d.id, d.outcome ?? null]),
+    [["DL-001", "VALIDATED"], ["DL-002", "INVALIDATED"], ["DL-003", null]]);
+  assert.deepEqual(t.watches.map(w => [w.wid, w.due, w.outcome]), [["OT-FX022-1", "2026-12-30", "VALIDATED"]]);
+  assert.deepEqual(builder.lintCorpus([{path: p, text: text}]), []);
+});
+
+// Evidence belongs after implementation starts. An early Decision Log heading
+// sits at Phase 3, so evidence below it but above the Pre-Mortem Report is
+// still too early, and the lint points at the heading where Phase 5 starts.
+test("an evidence section below an early Decision Log heading but above the Phase 4 sections is misplaced", () => {
+  const entry = id => `### [${id}] a choice\n- **Decision:** x\n- **Confidence:** HIGH\n- **Status:** OPEN\n\n`;
+  const evidence = "## Verification record (2026-12-05)\nx\n\n";
+  const early = "## Problem Statement\nx\n\n## Recommendation Brief\nx\n\n## Decision Log\n\n" + entry("DL-001");
+  const later = "## Pre-Mortem Report\nx\n\n## Implementation Authorization\nYES\n\n## Decision Log\n\n" + entry("DL-002");
+  const lint = (name, body) => builder.lintCorpus([{path: `20261205-${name}/audit-log.md`, text: "# Audit Log — " + name + "\n\n" + body}]);
+  assert.deepEqual(lint("FX023-early-evidence", early + evidence + later),
+    [{dir: "20261205-FX023-early-evidence", id: "sec-verification-record-2026-12-05", finding: "misplaced", after: "sec-decision-log-1"}]);
+  assert.deepEqual(lint("FX024-late-evidence", early + later + evidence), []);
+  assert.deepEqual(lint("FX025-light-evidence", "## Problem Statement\nx\n\n## Decision Log\n\n" + entry("DL-001") + evidence), []);
+});
+
 test("a companion attributes to its phase but never clears missing", () => {
   const t = ticket(fixtureDoc(), "FX002");
   const oq = t.sections.find(s => s.title === "Open Questions");
@@ -797,7 +938,7 @@ test("a log with no canonical section is not a run, so its ad hoc sections raise
 });
 
 test("the contract's advisory paragraph and the ledger-integrity pack name the ad-hoc-excess kind", () => {
-  assert.equal(builder.ADVISORY_KINDS.at(-1), "ad-hoc-excess");
+  assert.ok(builder.ADVISORY_KINDS.includes("ad-hoc-excess"));
   const spec = fs.readFileSync(path.join(__dirname, "..", "..", "references", "adp-index-1.md"), "utf8");
   assert.ok(spec.includes("(ad-hoc-excess,"), "adp-index-1.md lacks the ad-hoc-excess advisory");
   const pack = fs.readFileSync(path.join(__dirname, "..", "..", "packs", "ledger-integrity.pack.md"), "utf8");

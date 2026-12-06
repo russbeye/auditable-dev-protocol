@@ -10,5 +10,7 @@
 
 Then build the three-column knowledge inventory.
 
-**Gate:** Before Phase 3, the developer resolves every "Cannot Determine" item, or you log that item
-as an accepted unknown.
+**Gate:** Before Phase 3, ask the developer to answer each "Cannot Determine" item, and wait for the
+answers. Phase 2 gathers evidence and makes no decisions, so it writes no Decision Log entry. The
+Open Questions list carries each answer into Phase 3. An item with no answer stays in the list,
+marked unanswered, and Phase 3 logs it as an assumption if the recommendation rests on it.

@@ -24,7 +24,21 @@ sections sit in the log. That convention is not part of this vocabulary.
 
 A log is the canonical chain, then everything that happened after it. The chain is the fourteen
 canonical headings, once each. They come in the order that the phase templates in
-`references/artifacts/` list them, phase by phase. Every complete log on record writes them that way.
+`references/artifacts/` list them, phase by phase. Every complete log on record writes the other
+thirteen that way.
+
+The Decision Log is the one exception. Its heading opens at the run's first entry, which can come
+before the Pre-Mortem Report, and a plain repeat `## Decision Log` heading continues the same log
+further down the chain. `references/artifacts/decision-log.md` owns where each entry goes. A
+Decision Log heading raises the run's phase, the index's `run_phase`, to 5 in two cases: a Phase 4
+section sits above it, or it is a light log's heading. A heading with no Phase 3 section above it
+is either a light log, or a deferral or skipped phase logged early, which does not raise the
+phase. The index's `phase` stays the highest canonical phase present. The **Created:** phases of its
+entries decide: Phase 1 or 2 in every entry that names a phase means an early record. When no entry
+names a phase, a Phase 2, 3, or 4 section below the heading means an early record. Implementation
+starts at the first heading that raises the phase, and the evidence row below counts from it.
+`lintCorpus` reports an entry whose **Created:** names Phase 5 or later under a heading that sits
+above the first Phase 4 section as a `dl-placement` advisory.
 
 A companion section takes its place from its kind. The rule comes from a census of the thirty-three
 logs on record before this rule's own run. That census counted 168 non-canonical sections on
@@ -35,7 +49,7 @@ logs on record before this rule's own run. That census counted 168 non-canonical
 | `amendment`, `status`, `ledger` | After the Obligation Ticket List, in the order the events happened. A log that has not reached Phase 9 appends them after its last canonical section. | 51 of 51 sections sit after the chain: 31 amendments in 30 logs, 13 status sections in 4, 7 ledgers in 6. |
 | `review` naming a PR | A heading that names its PR in the form `PR #N` is a PR review round. It sits after the Obligation Ticket List, as the row above places its kinds, because a PR opens once the chain is written. | 113 of 113 sit after the chain, in 16 logs (counted 2026-10-26). |
 | `review` naming no PR | Not governed. A review that names no PR answers a phase gate during the run, for example a developer browser check, so it sits where the gate was and the chain grows past it. | 6 above the chain in 2 logs, all gate browser checks, and 5 after it in 4 logs (counted 2026-10-26). |
-| `evidence` | Beside the artifact that cites it, anywhere from the Decision Log onward: a Phase 6 render just before the Test Adversary Document, a coverage table inside the Phase 7 block (PR Summary through Test Coverage Gaps), or after the ticket list. A log with no Decision Log gives evidence no zone, and the lint leaves it alone. | 11 of 11 sit after the Decision Log: 3 just before the Test Adversary Document, 5 inside the Phase 7 block, 3 after the ticket list. |
+| `evidence` | Beside the artifact that cites it, anywhere from the Decision Log heading where implementation starts onward: a Phase 6 render just before the Test Adversary Document, a coverage table inside the Phase 7 block (PR Summary through Test Coverage Gaps), or after the ticket list. A log with no Decision Log gives evidence no zone, and the lint leaves it alone. | 11 of 11 sit after the Decision Log: 3 just before the Test Adversary Document, 5 inside the Phase 7 block, 3 after the ticket list. |
 | `ad-hoc` | Not governed. The heading says what the section is, and the section sits where that makes sense. | 2 after the chain, 1 inside the Phase 7 block. |
 
 A repeat of a canonical heading ("Decision Log — Stage 2") is that artifact's amendment, not a

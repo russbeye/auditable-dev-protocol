@@ -475,7 +475,7 @@ function packContext(index: IndexDocument, t: Ticket | null, today: string, advi
     index: {generated: index.generated, project: index.project},
     ticket: t ? {id: t.id, dir: t.dir, slug: t.slug, date: t.date, title: t.title,
       state: t.state, state_source: t.state_source, pr: t.pr, merged: t.merged,
-      phase: t.phase} : null,
+      phase: D.runPhase(t)} : null,
     ticket_count: index.tickets.length,
     missing: t ? (t.missing.join(", ") || "none") : "",
     open_decisions: t ? t.decisions.filter(d => D.decisionKind(d) === "open").map(d => {

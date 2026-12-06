@@ -124,7 +124,7 @@ function statesOf(t: Ticket, entries: Entry[], prompt: PromptView | null, today:
 function defaultKey(t: Ticket, prompt: PromptView | null): string | null {
   if (!t.sections.length && prompt) return PROMPT_KEY;
   if (t.state === "open" || t.state === "in-review"){
-    const cur = D.canonicalSection(t, t.phase);
+    const cur = D.canonicalSection(t, D.runPhase(t));
     if (cur) return cur.key;
   }
   const spine = D.canonicalSection(t, 5);
