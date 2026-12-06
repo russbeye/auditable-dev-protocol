@@ -643,7 +643,7 @@ function lintCorpus(files: readonly IndexFile[]): Advisory[]{
        not governed, so they raise nothing. A review that names no PR
        answers a phase gate during the run, so it sits where the gate was
        and the chain grows past it. Only a review that names a PR is held
-       after the chain, because a PR opens once the chain is written. */
+       after the chain, because review starts only when the PR is ready. */
     const rows = buildTicket(dir, text).sections;
     const canon = rows.map((s, i) => s.canonical ? i : -1).filter(i => i > -1);
     if (canon.length){

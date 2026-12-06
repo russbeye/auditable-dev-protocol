@@ -230,7 +230,7 @@ skill loads, so read the two Phase 1 files before your first reply.
 | 8 | `<skill-dir>/references/phases/phase-8-communication.md` | `<skill-dir>/references/artifacts/deployment-risk.md` |
 | 9 | `<skill-dir>/references/phases/phase-9-obligations.md` | `<skill-dir>/references/artifacts/obligation-ticket-list.md` |
 
-Three writes need a file of their own, at any phase:
+Four actions need a file of their own, at any phase:
 
 - Before you write an H2 heading that no artifact file gives, read `<skill-dir>/references/sections.md`.
 - Before you write a CLOSED or RE-ANCHORED line, read
@@ -238,6 +238,8 @@ Three writes need a file of their own, at any phase:
 - Before you write your first Decision Log entry, at any phase, read
   `<skill-dir>/references/artifacts/decision-log.md`. Read it again before a later entry when its
   template is not in context.
+- Before you open a PR, mark one ready, or edit its body, read
+  `<skill-dir>/references/pull-request.md`.
 
 ---
 
