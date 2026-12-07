@@ -112,7 +112,15 @@ test("one file owns the PR rule, the Phase 7 gate offers only a draft, and the P
   assert.match(p7, /open the PR now as a draft, as `<skill-dir>\/references\/pull-request\.md` says/);
   assert.doesNotMatch(p7, /after Phase 9/);
   assert.match(read("references/phases/phase-9-obligations.md"), /Then build the PR body, and ask the developer whether to open the PR ready for review or to mark the draft ready/);
-  assert.doesNotMatch(read("references/sections.md"), /Every run on record writes all nine phases before its PR opens/);
+  const sections = read("references/sections.md");
+  assert.doesNotMatch(sections, /Every run on record writes all nine phases before its PR opens/);
+  assert.match(sections, /24 opened it after their ticket list, and 2 opened it before Phase 8/);
+  assert.match(rule, /every PR review round lands after the chain\. A PR review round is a section whose heading names `PR #N`\./);
+  assert.doesNotMatch(rule, /every review section/);
+  // A light run has no Test Adversary Document, so SKILL.md's rule against a
+  // PR without one must name the exception that the PR rule relies on.
+  assert.match(rule, /A light run is the lighter version that SKILL\.md offers for a trivial task/);
+  assert.match(skill, /\| No PR without a Test Adversary Document \| Analysis completes before synthesis\. A light run, the lighter version that the developer chose for a trivial task, is the one exception\. \|/);
 });
 
 // The model reads the front matter description before the skill loads and the

@@ -6,14 +6,17 @@ actions is an outward step. Take each one only on the developer's answer at a ga
 
 **When the PR opens.**
 
-- At the Phase 7 gate, ask the developer whether to open the PR now as a draft. A draft starts CI,
-  and it lets the developer read the PR Summary early. Never open a ready PR at Phase 7.
+- At the Phase 7 gate, ask the developer whether to open the PR now as a draft. A draft lets the
+  developer read the PR Summary early, and it starts CI when the repository's workflow runs on a
+  push or on a pull request. Never open a ready PR at Phase 7.
 - At the Phase 9 gate, build the body as *What the body holds* says. Then ask the developer
   whether to open the PR ready for review, or to put the body on the draft and mark it ready.
-- A light run writes only a Problem Statement and a Decision Log. It builds its body after its
-  last section, and it opens the PR ready on the developer's answer.
-- No review round runs on a draft. Review starts when the PR is ready, so every review section
-  lands after the chain.
+- A light run is the lighter version that SKILL.md offers for a trivial task, which the developer
+  chose in place of the chain. It builds its body after its last section, and it opens the PR ready
+  on the developer's answer.
+- No review round runs on a draft. Review starts when the PR is ready, so every PR review round
+  lands after the chain. A PR review round is a section whose heading names `PR #N`.
+  `references/sections.md` places every other section.
 
 **What the body holds.** Build the body from the audit log, and never from memory of the run.
 A ready PR holds these sections, in this order:
@@ -24,8 +27,8 @@ A ready PR holds these sections, in this order:
 
 Take each section together with every later amendment of it, such as a heading
 `## PR Summary — amendment`, in log order. Leave out the gate confirmation blockquotes. A draft
-holds the PR Summary block only. A light run's body holds its Problem Statement and its Decision
-Log. End every body with one line that names the audit log path, because a reviewer may not have
+holds the PR Summary block only. A light run's body holds every section that the run wrote, in
+log order. End every body with one line that names the audit log path, because a reviewer may not have
 the log.
 
 **How the body follows the log.** A review round can amend a section that the body holds. At the

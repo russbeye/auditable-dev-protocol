@@ -59,9 +59,10 @@ repeats the chain under suffixed headings.
 
 A full run opens its PR ready only at the Phase 9 gate, and no review round runs on a draft, as
 `references/pull-request.md` says. That is why PR review rounds land after the chain. Of the runs
-on record that name their PR, 25 opened it after their ticket list, and 2 opened it before Phase 8,
-SWEEP-009 and ADP-019, before this rule existed (counted 2026-12-05). The lint reads that placement from the heading alone. So a review placed above a
-finished chain goes unseen unless its heading names a PR.
+on record that name their PR, 24 opened it after their ticket list, and 2 opened it before Phase 8,
+SWEEP-009 and ADP-019, before this rule existed (counted 2026-12-05). The lint reads that placement
+from the heading alone. So a review placed above a finished chain goes unseen unless its heading
+names a PR.
 
 A section can sit where the chain later grows past it, for example a status note at a pause. That
 section takes the advisory and stays where it landed. History is append-only, and no log reorders to

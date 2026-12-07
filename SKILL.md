@@ -253,7 +253,7 @@ Four actions need a file of their own, at any phase:
 | The log is written live, not reconstructed | Append each artifact the moment you formulate it. The developer must be able to watch the file grow. |
 | Artifacts stay out of the session | The audit log rendered in mission control is the observability layer. Restating or summarizing artifacts in session output is a violation; only gate questions and the one-line viewer notice belong in the conversation. |
 | No hedged recommendations | Commit to a position. Options without a defense are a hedge and get sent back. |
-| No PR without a Test Adversary Document | Analysis completes before synthesis. |
+| No PR without a Test Adversary Document | Analysis completes before synthesis. A light run, the lighter version that the developer chose for a trivial task, is the one exception. |
 | No open HIGH-likelihood failure modes | The Pre-Mortem must show every HIGH item resolved before implementation starts. |
 | No open Decision Log entries without tickets | The Obligations phase closes the log. OPEN entries without tickets are protocol violations. |
 
