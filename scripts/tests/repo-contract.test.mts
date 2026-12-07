@@ -90,6 +90,40 @@ test("the Decision Log template says where an entry goes, and no protocol text t
   assert.match(read("references/phases/phase-3-hypothesis.md"), /Log each unanswered Open Question that the recommendation rests on/);
 });
 
+// A ready PR that opens at Phase 7 carries no rollback triggers and no
+// watches, and a run that wants them there reads the Phase 8 files early. So
+// one file owns the PR rule, and a run reads it at the action. The Phase 7
+// gate offers only a draft, and the Phase 9 gate builds the body. A body
+// list that drops the Deployment Risk Statement or the ticket list would
+// bring the short body back.
+test("one file owns the PR rule, the Phase 7 gate offers only a draft, and the Phase 9 gate builds the full body", () => {
+  const read = (f: string) => fs.readFileSync(path.join(ROOT, f), "utf8").replace(/\s+/g, " ");
+  const rule = read("references/pull-request.md");
+  assert.match(rule, /Read it before you open a PR, mark one ready, or edit its body, at any phase\./);
+  assert.match(rule, /At the Phase 7 gate, ask the developer whether to open the PR now as a draft\./);
+  assert.match(rule, /Never open a ready PR at Phase 7\./);
+  assert.match(rule, /No review round runs on a draft\./);
+  const body = rule.match(/A ready PR holds these sections, in this order: (.*?) Take each section/)?.[1] ?? "";
+  for (const s of ["PR Summary", "Deployment Risk Statement", "Obligation Ticket List"]) assert.ok(body.includes(s), s);
+  assert.match(rule, /rebuild the whole body from the latest sections, and ask the developer before you run `gh pr edit`/);
+  assert.match(rule, /End every body with one line that names the audit log path, because a reviewer may not have the log\. Only an attribution line that the environment requires may follow that line\./);
+  const skill = read("SKILL.md");
+  assert.match(skill, /Before you open a PR, mark one ready, or edit its body, read `<skill-dir>\/references\/pull-request\.md`\./);
+  const p7 = read("references/phases/phase-7-synthesis.md");
+  assert.match(p7, /open the PR now as a draft, as `<skill-dir>\/references\/pull-request\.md` says/);
+  assert.doesNotMatch(p7, /after Phase 9/);
+  assert.match(read("references/phases/phase-9-obligations.md"), /Then build the PR body, and ask the developer whether to open the PR ready for review or to mark the draft ready/);
+  const sections = read("references/sections.md");
+  assert.doesNotMatch(sections, /Every run on record writes all nine phases before its PR opens/);
+  assert.match(sections, /24 opened it after their ticket list, and 2 opened it before Phase 8/);
+  assert.match(rule, /every PR review round lands after the chain\. A PR review round is a section whose heading names `PR #N`\./);
+  assert.doesNotMatch(rule, /every review section/);
+  // A light run has no Test Adversary Document, so SKILL.md's rule against a
+  // PR without one must name the exception that the PR rule relies on.
+  assert.match(rule, /A light run is the lighter version that SKILL\.md offers for a trivial task/);
+  assert.match(skill, /\| No PR without a Test Adversary Document \| Analysis completes before synthesis\. A light run, the lighter version that the developer chose for a trivial task, is the one exception\. \|/);
+});
+
 // The model reads the front matter description before the skill loads and the
 // "When to run it" section after, so the two must give one answer. When they
 // disagreed, the description started runs that the body only offered. We
@@ -122,7 +156,7 @@ test("the description fits the 1,024-character limit for Agent Skills", () => {
   assert.ok(description.length <= 1024, `${description.length} characters`);
 });
 
-const SKILL_FILES = ["SKILL.md", "references/sections.md",
+const SKILL_FILES = ["SKILL.md", "references/sections.md", "references/pull-request.md",
   ...["phases", "artifacts"].flatMap(d => fs.readdirSync(path.join(ROOT, "references", d)).map(f => `references/${d}/${f}`))];
 
 // Each line under references/ has one owner file. A second copy would drift

@@ -230,7 +230,7 @@ skill loads, so read the two Phase 1 files before your first reply.
 | 8 | `<skill-dir>/references/phases/phase-8-communication.md` | `<skill-dir>/references/artifacts/deployment-risk.md` |
 | 9 | `<skill-dir>/references/phases/phase-9-obligations.md` | `<skill-dir>/references/artifacts/obligation-ticket-list.md` |
 
-Three writes need a file of their own, at any phase:
+Four actions need a file of their own, at any phase:
 
 - Before you write an H2 heading that no artifact file gives, read `<skill-dir>/references/sections.md`.
 - Before you write a CLOSED or RE-ANCHORED line, read
@@ -238,6 +238,8 @@ Three writes need a file of their own, at any phase:
 - Before you write your first Decision Log entry, at any phase, read
   `<skill-dir>/references/artifacts/decision-log.md`. Read it again before a later entry when its
   template is not in context.
+- Before you open a PR, mark one ready, or edit its body, read
+  `<skill-dir>/references/pull-request.md`.
 
 ---
 
@@ -251,7 +253,7 @@ Three writes need a file of their own, at any phase:
 | The log is written live, not reconstructed | Append each artifact the moment you formulate it. The developer must be able to watch the file grow. |
 | Artifacts stay out of the session | The audit log rendered in mission control is the observability layer. Restating or summarizing artifacts in session output is a violation; only gate questions and the one-line viewer notice belong in the conversation. |
 | No hedged recommendations | Commit to a position. Options without a defense are a hedge and get sent back. |
-| No PR without a Test Adversary Document | Analysis completes before synthesis. |
+| No PR without a Test Adversary Document | Analysis completes before synthesis. A light run, the lighter version that the developer chose for a trivial task, is the one exception. |
 | No open HIGH-likelihood failure modes | The Pre-Mortem must show every HIGH item resolved before implementation starts. |
 | No open Decision Log entries without tickets | The Obligations phase closes the log. OPEN entries without tickets are protocol violations. |
 

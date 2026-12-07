@@ -47,7 +47,7 @@ logs on record before this rule's own run. That census counted 168 non-canonical
 | Kind | Where it belongs | On record |
 |------|------------------|-----------|
 | `amendment`, `status`, `ledger` | After the Obligation Ticket List, in the order the events happened. A log that has not reached Phase 9 appends them after its last canonical section. | 51 of 51 sections sit after the chain: 31 amendments in 30 logs, 13 status sections in 4, 7 ledgers in 6. |
-| `review` naming a PR | A heading that names its PR in the form `PR #N` is a PR review round. It sits after the Obligation Ticket List, as the row above places its kinds, because a PR opens once the chain is written. | 113 of 113 sit after the chain, in 16 logs (counted 2026-10-26). |
+| `review` naming a PR | A heading that names its PR in the form `PR #N` is a PR review round. It sits after the Obligation Ticket List, as the row above places its kinds, because review starts only when the PR is ready, after the chain. | 113 of 113 sit after the chain, in 16 logs (counted 2026-10-26). |
 | `review` naming no PR | Not governed. A review that names no PR answers a phase gate during the run, for example a developer browser check, so it sits where the gate was and the chain grows past it. | 6 above the chain in 2 logs, all gate browser checks, and 5 after it in 4 logs (counted 2026-10-26). |
 | `evidence` | Beside the artifact that cites it, anywhere from the Decision Log heading where implementation starts onward: a Phase 6 render just before the Test Adversary Document, a coverage table inside the Phase 7 block (PR Summary through Test Coverage Gaps), or after the ticket list. A log with no Decision Log gives evidence no zone, and the lint leaves it alone. | 11 of 11 sit after the Decision Log: 3 just before the Test Adversary Document, 5 inside the Phase 7 block, 3 after the ticket list. |
 | `ad-hoc` | Not governed. The heading says what the section is, and the section sits where that makes sense. | 2 after the chain, 1 inside the Phase 7 block. |
@@ -57,9 +57,12 @@ companion, and is not governed either. All 79 on record sit after the chain. Eac
 multi-stage run opens with a status marker after the previous stage's ticket list. Then the stage
 repeats the chain under suffixed headings.
 
-Every run on record writes all nine phases before its PR opens. That is why PR review rounds land
-after the chain. The lint reads that placement from the heading alone. So a review placed above a
-finished chain goes unseen unless its heading names a PR.
+A full run opens its PR ready only at the Phase 9 gate, and no review round runs on a draft, as
+`references/pull-request.md` says. That is why PR review rounds land after the chain. Of the runs
+on record that name their PR, 24 opened it after their ticket list, and 2 opened it before Phase 8,
+SWEEP-009 and ADP-019, before this rule existed (counted 2026-12-05). The lint reads that placement
+from the heading alone. So a review placed above a finished chain goes unseen unless its heading
+names a PR.
 
 A section can sit where the chain later grows past it, for example a status note at a pause. That
 section takes the advisory and stays where it landed. History is append-only, and no log reorders to
