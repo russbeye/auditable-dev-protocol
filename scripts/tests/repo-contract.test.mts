@@ -106,6 +106,7 @@ test("one file owns the PR rule, the Phase 7 gate offers only a draft, and the P
   const body = rule.match(/A ready PR holds these sections, in this order: (.*?) Take each section/)?.[1] ?? "";
   for (const s of ["PR Summary", "Deployment Risk Statement", "Obligation Ticket List"]) assert.ok(body.includes(s), s);
   assert.match(rule, /rebuild the whole body from the latest sections, and ask the developer before you run `gh pr edit`/);
+  assert.match(rule, /End every body with one line that names the audit log path, because a reviewer may not have the log\. Only an attribution line that the environment requires may follow that line\./);
   const skill = read("SKILL.md");
   assert.match(skill, /Before you open a PR, mark one ready, or edit its body, read `<skill-dir>\/references\/pull-request\.md`\./);
   const p7 = read("references/phases/phase-7-synthesis.md");

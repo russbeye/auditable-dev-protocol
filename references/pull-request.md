@@ -28,8 +28,8 @@ A ready PR holds these sections, in this order:
 Take each section together with every later amendment of it, such as a heading
 `## PR Summary — amendment`, in log order. Leave out the gate confirmation blockquotes. A draft
 holds the PR Summary block only. A light run's body holds every section that the run wrote, in
-log order. End every body with one line that names the audit log path, because a reviewer may not have
-the log.
+log order. End every body with one line that names the audit log path, because a reviewer may not
+have the log. Only an attribution line that the environment requires may follow that line.
 
 **How the body follows the log.** A review round can amend a section that the body holds. At the
 review-response gate, rebuild the whole body from the latest sections, and ask the developer before
