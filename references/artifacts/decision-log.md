@@ -39,11 +39,5 @@ come earlier: a skipped phase, logged when the skip happens, and a declared defe
 Phase 1. Block material that comes after an entry, such as a dated blockquote, goes at the start
 of the next section that the run writes, before that section's template text.
 
-The Phase 5 gate slot goes at the start of the next section that the run writes, before that
-section's template text, as `references/gate-slots.md` says. It never goes after an entry's fields,
-where it would read as one more field of that entry:
-
-**Confirmed by:** [developer] at the Phase 5 gate, verbatim "[answer]"   **Date:** [date]
-
 [repeat per non-trivial decision]
 ```

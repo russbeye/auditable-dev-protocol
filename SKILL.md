@@ -240,7 +240,8 @@ Five actions need a file of their own, at any phase:
   template is not in context.
 - Before you open a PR, mark one ready, or edit its body, read
   `<skill-dir>/references/pull-request.md`.
-- Before you write a gate slot, read `<skill-dir>/references/gate-slots.md`.
+- When the developer answers a gate, read `<skill-dir>/references/gate-slots.md` before you write
+  anything.
 
 ---
 

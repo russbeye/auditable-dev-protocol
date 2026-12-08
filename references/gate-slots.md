@@ -1,23 +1,35 @@
 # The gate slot
 
-This file says when and how a run writes a gate slot. Read it before you write a gate slot, at any
-phase.
+This file says when and how a run writes a gate slot. Read it when the developer answers a gate,
+before you write anything, at any phase.
 
 A gate holds the run until the developer answers. A gate slot is the line in an artifact that
-records the answer that lets the run go on. Each phase gate has one slot. The artifact file gives
-the form and the position of its slot:
+records the answer that lets the run go on. Each phase gate has one slot. No artifact template
+shows its slot, so the artifact that a run writes before the gate has no slot line in it. This
+table gives the position and the form of each slot:
 
-| Phase | Slot | Artifact file |
-|-------|------|---------------|
-| 1 | `**Confirmed by:**` at the end of the Problem Statement | `references/artifacts/problem-statement.md` |
-| 2 | The answer after each Open Questions arrow | `references/artifacts/knowledge-gap.md` |
-| 3 | `**Confirmed by:**` at the end of the Recommendation Brief | `references/artifacts/recommendation-brief.md` |
-| 4 | `**Authorized by:**` at the end of the Implementation Authorization | `references/artifacts/pre-mortem.md` |
-| 5 | `**Confirmed by:**` at the start of the next section | `references/artifacts/decision-log.md` |
-| 6 | `**Confirmed by:**` at the end of the Test Adversary Document | `references/artifacts/test-adversary.md` |
-| 7 | `**Confirmed by:**` at the end of the PR Summary block | `references/artifacts/pr-summary.md` |
-| 8 | `**Confirmed by:**` at the end of the Deployment Risk Statement | `references/artifacts/deployment-risk.md` |
-| 9 | `**Closed by:**` in the Decision Log status line, or `**Confirmed by:**` when the log stays open | `references/artifacts/obligation-ticket-list.md` |
+| Phase | Position | Slot |
+|-------|----------|------|
+| 1 | The last line of the Problem Statement | `**Confirmed by:** [developer] at the Phase 1 gate, verbatim "[answer]"   **Date:** [date]` |
+| 2 | The end of each line under Open Questions | ` → [the developer's answer, verbatim, OR: UNANSWERED — carried to Phase 3]` |
+| 3 | The last line of the Recommendation Brief | `**Confirmed by:** [developer] at the Phase 3 gate, verbatim "[answer]"   **Date:** [date]` |
+| 4 | The last line of the Implementation Authorization | `**Authorized by:** [developer] at the Phase 4 gate, verbatim "[answer]"   **Date:** [date]` |
+| 5 | The first line below the H2 heading of the next section that the run writes | `**Confirmed by:** [developer] at the Phase 5 gate, verbatim "[answer]"   **Date:** [date]` |
+| 6 | The last line of the Test Adversary Document | `**Confirmed by:** [developer] at the Phase 6 gate, verbatim "[answer]"   **Date:** [date]` |
+| 7 | The last line of the PR Summary block, after Test Coverage Gaps | `**Confirmed by:** [developer] at the Phase 7 gate, verbatim "[answer]"   **Date:** [date]` |
+| 8 | The last line of the Deployment Risk Statement | `**Confirmed by:** [developer] at the Phase 8 gate, verbatim "[answer]"   **Date:** [date]` |
+| 9 | The last line of the Obligation Ticket List | `**Decision Log status:** CLOSED   **Closed by:** [developer] at the Phase 9 gate, verbatim "[answer]"   **Date:** [date]` |
+
+The Phase 5 slot never goes above that heading. There it follows the last Decision Log entry, and
+the Decision Log parser reads the slot as one more field of that entry.
+
+The Phase 9 slot closes the Decision Log, and the corpus index reads the run as closed from it.
+When the developer keeps the log open at the Phase 9 gate, write this slot in its place, and write
+no status line:
+
+`**Confirmed by:** [developer] at the Phase 9 gate, verbatim "[answer]"   **Date:** [date]`
+
+When the developer closes the log later, write the status line then, at the end of the log.
 
 **How to write a slot.**
 

@@ -13,5 +13,4 @@
 
 ## Test Coverage Gaps
 [→ Test Adversary Document — what reviewers should know tests don't cover]
-**Confirmed by:** [developer] at the Phase 7 gate, verbatim "[answer]"   **Date:** [date]
 ```
