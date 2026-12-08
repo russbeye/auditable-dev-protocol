@@ -75,3 +75,20 @@ stage opened.
 names the section key. Its `after` field names the key of the section that the companion should
 follow. The advisory never fails a check and never enters an index document. Every deviation older
 than this rule stands as written.
+
+### Append-only history
+
+History in the audit log is append-only. A written record never changes, and a correction is a new
+record. The protocol allows four writes in place, and the file that owns each one states it:
+
+- A gate slot, written once when the developer's answer passes the gate. `references/gate-slots.md`
+  owns it. A gate is a hold that waits for the developer's go-ahead, so the slot completes the gate.
+  It is not a correction or an adjustment.
+- A Decision Log entry's Status line and its dated status note. `references/artifacts/decision-log.md`
+  owns them.
+- A Pre-Mortem Implemented at cell, which holds PENDING until the mitigation lands and then its
+  anchor. `references/artifacts/pre-mortem.md` owns it.
+- A mis-recorded ledger line, fixed in place. `references/artifacts/obligation-ticket-list.md` owns
+  it.
+
+Every other record stays as written.

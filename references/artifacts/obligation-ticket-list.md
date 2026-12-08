@@ -19,8 +19,18 @@ once and not copied into the exit condition, whose default disposition is record
 the entry closes VALIDATED, the closing note naming the acceptance, unless a newly available
 observable reopens the entry with a signal.
 
-**Decision Log status:** CLOSED   **Closed by:** [developer]   **Date:** [date]
+**Decision Log status:** CLOSED   **Closed by:** [developer] at the Phase 9 gate, verbatim "[answer]"   **Date:** [date]
 ```
+
+The status line is the Phase 9 gate slot, and `references/gate-slots.md` says how to write it.
+Write the status line only when the developer closes the Decision Log. When the developer keeps
+the log open, write this slot at the same position, and write no status line:
+
+```
+**Confirmed by:** [developer] at the Phase 9 gate, verbatim "[answer]"   **Date:** [date]
+```
+
+When the developer closes the log later, write the status line then, at the end of the log.
 
 **Closing or re-anchoring a ticket, on the record.** A watch closes or re-anchors when you append
 one ledger line to the audit log. The line goes under the ticket list or under any later section.

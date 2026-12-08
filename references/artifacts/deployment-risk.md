@@ -9,6 +9,7 @@
 **Rollback trigger conditions:**
 - [ ] [specific, observable condition] → rollback
 **Staged rollout:** [YES / NO — if NO, justify]
+**Confirmed by:** [developer] at the Phase 8 gate, verbatim "[answer]"   **Date:** [date]
 
 dl_ref: the Decision Log entry holding the assumption. The signal and threshold in the row come from
 that entry's Monitoring signal, authored at the Pre-Mortem or on the entry itself — this table

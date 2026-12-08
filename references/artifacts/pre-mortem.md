@@ -22,5 +22,5 @@ reads as a promised, unimplemented mitigation.
 
 ## Implementation Authorization
 All HIGH-likelihood items resolved: [YES / NO — if NO, blocked]
-Authorized by: [developer]
+**Authorized by:** [developer] at the Phase 4 gate, verbatim "[answer]"   **Date:** [date]
 ```

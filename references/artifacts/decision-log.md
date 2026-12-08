@@ -27,17 +27,23 @@ here, plus an obligation ticket, at the start of the run.
 
 An entry is immutable once written, apart from its Status line and a dated status note. Never
 rewrite a decision: a changed or reversed decision is a new entry whose Supersedes field names
-the entry it replaces, so the full chain of choices stays on the record. Gate confirmations and
-any other block material — blockquotes, fenced code, tables — go before the section's first
-entry, never inside one; within an entry, nothing follows the fields.
+the entry it replaces, so the full chain of choices stays on the record. Block material —
+blockquotes, fenced code, tables — goes before the section's first entry, never inside one;
+within an entry, nothing follows the fields.
 
 Write each entry under the last ## Decision Log heading in the log when no other section follows
 that heading. Otherwise open a new ## Decision Log heading at the end of the log, and write the
 entry there. The first such heading is the canonical one, and each later heading continues the same
 log. Decisions start at Phase 3, so a run's first entry comes at Phase 3 or later. Two records may
 come earlier: a skipped phase, logged when the skip happens, and a declared deferral, logged at
-Phase 1. Block material that comes after an entry, such as a gate confirmation, goes at the start
+Phase 1. Block material that comes after an entry, such as a dated blockquote, goes at the start
 of the next section that the run writes, before that section's template text.
+
+The Phase 5 gate slot goes at the start of the next section that the run writes, before that
+section's template text, as `references/gate-slots.md` says. It never goes after an entry's fields,
+where it would read as one more field of that entry:
+
+**Confirmed by:** [developer] at the Phase 5 gate, verbatim "[answer]"   **Date:** [date]
 
 [repeat per non-trivial decision]
 ```

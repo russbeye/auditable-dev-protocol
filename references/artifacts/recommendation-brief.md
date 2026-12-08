@@ -8,4 +8,5 @@
 |-------------|-----------------|
 | ...         | ...             |
 **Assumptions this depends on:** [each becomes a tracked Decision Log item]
+**Confirmed by:** [developer] at the Phase 3 gate, verbatim "[answer]"   **Date:** [date]
 ```
