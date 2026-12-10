@@ -12,5 +12,5 @@ Then build the three-column knowledge inventory.
 
 **Gate:** Before Phase 3, ask the developer to answer each "Cannot Determine" item, and wait for the
 answers. Phase 2 gathers evidence and makes no decisions, so it writes no Decision Log entry. The
-Open Questions list carries each answer into Phase 3. An item with no answer stays in the list,
-marked unanswered, and Phase 3 logs it as an assumption if the recommendation rests on it.
+Phase 2 gate slot quotes the answers, as `references/gate-slots.md` says. An item that the answers
+leave open is unanswered, and Phase 3 logs it as an assumption if the recommendation rests on it.

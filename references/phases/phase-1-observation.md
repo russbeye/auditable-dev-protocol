@@ -13,4 +13,5 @@ notice that *the observability layer* gives. Every later artifact appends to the
 in full.
 
 **Gate:** The developer must confirm the restatement. Loop on corrections until the developer
-confirms it. Then treat the restatement as locked. It does not change without a logged reason.
+confirms it. Then treat the restatement as locked. It does not change without a logged reason. A
+later change is a new section, as `references/sections.md` says under *Append-only history*.

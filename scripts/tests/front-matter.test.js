@@ -64,6 +64,27 @@ test("dlSplitBody cuts the field region at the first block line", () => {
   assert.ok(lib.renderDLCard(entry).includes("dl-trail"));
 });
 
+// A phase that ends with a Decision Log entry writes its gate slot right
+// after that entry. The slot must stay out of the entry's fields, or the card
+// shows the developer's answer as part of the decision.
+test("dlSplitBody ends the field region at a gate slot line", () => {
+  for (const slot of [
+    '**Confirmed by:** russbeye at the Phase 5 gate, verbatim "confirmed"   **Date:** 2026-12-09',
+    '**Responded by:** russbeye at the Phase 2 gate, verbatim "yes"   **Date:** 2026-12-09',
+  ]){
+    const lines = ["- **Status:** OPEN", "", "> 2026-12-09 a question at the gate", slot];
+    const s = lib.dlSplitBody(lines);
+    assert.deepEqual(s.fieldLines, ["- **Status:** OPEN", ""]);
+    assert.equal(lib.dlEntryStatus({head: "[DL-001] t", lines}), "OPEN");
+    const bare = lib.dlSplitBody(["- **Status:** OPEN", slot]);
+    assert.deepEqual(bare.fieldLines, ["- **Status:** OPEN"]);
+    assert.equal(bare.trailing, slot);
+  }
+  // A field whose value quotes a slot stays a field.
+  const quoted = ['- **Decision:** write **Confirmed by:** after the answer', "- **Status:** OPEN"];
+  assert.deepEqual(lib.dlSplitBody(quoted).fieldLines, quoted);
+});
+
 test("an entry without block material splits to itself", () => {
   const lines = ["- **Status:** OPEN", "  continues as plain prose"];
   const s = lib.dlSplitBody(lines);

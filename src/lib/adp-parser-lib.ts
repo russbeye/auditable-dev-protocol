@@ -407,10 +407,12 @@ function dlRail(status: unknown): string{
    an entry is card material, not part of the field above it, so we cut the
    field region at the first block line and hand the rest back separately.
    Without the cut, a gate confirmation quoted after the last field rides
-   into that field's value. */
+   into that field's value. A gate slot line also ends the fields. A phase
+   that ends with an entry writes its slot right after that entry, and we
+   never want the slot to read as one more field of the decision. */
 function dlSplitBody(lines: string[]): DLBodySplit{
   for(let i=0;i<lines.length;i++){
-    if(/^\s*(```|>)/.test(lines[i])){
+    if(/^\s*(```|>)/.test(lines[i]) || metaPairs(lines[i])){
       return {fieldLines:lines.slice(0,i), trailing:lines.slice(i).join('\n').trim()};
     }
   }
@@ -459,12 +461,13 @@ function renderDSCard(id: string, title: string, confidence: string, status: str
    eyebrow heading, and the line's text follows it as a paragraph. The
    template writes these fields on consecutive lines, so a label starts a new
    heading even with no blank line above it. The run metadata lines that
-   close a section (confirmed by, date, revision history, and authorized by)
+   close a section (confirmed by, responded by, date, revision history, and
+   authorized by)
    collapse into one footer line, each label and value as the log wrote it,
    joined with " · ". A metadata line anywhere else stays prose. The heading
    and the footer carry marker attributes, so a test can map them back to
    the text the log holds. */
-const META_LABELS=['confirmed by','date','revision history','authorized by'];
+const META_LABELS=['confirmed by','responded by','date','revision history','authorized by'];
 const RE_RUNIN=/^\*\*([^*\n]+?):\*\*\s*(.*)$/;
 function metaPairs(line: string): DLField[] | null{
   const t=line.trim();

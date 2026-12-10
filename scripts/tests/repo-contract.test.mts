@@ -83,7 +83,7 @@ test("the Decision Log template says where an entry goes, and no protocol text t
   const template = read("references/artifacts/decision-log.md");
   assert.match(template, /Write each entry under the last ## Decision Log heading in the log when no other section follows that heading\./);
   assert.match(template, /Otherwise open a new ## Decision Log heading at the end of the log/);
-  assert.match(template, /goes at the start of the next section that the run writes/);
+  assert.match(template, /The parser ends an entry's fields at a blockquote, a code fence, or a gate slot line\./);
   assert.doesNotMatch(read("SKILL.md"), /opens in Phase 5/);
   for (const f of ["references/phases/phase-2-literature-review.md", "references/artifacts/knowledge-gap.md"])
     assert.doesNotMatch(read(f), /accepted unknown|logged to Decision Log/i, f);
@@ -124,6 +124,92 @@ test("one file owns the PR rule, the Phase 7 gate offers only a draft, and the P
   assert.match(skill, /\| No PR without a Test Adversary Document \| Analysis completes before synthesis\. A light run, the lighter version that the developer chose for a trivial task, is the one exception\. \|/);
 });
 
+// A gate holds the run until the developer answers, and the gate slot records
+// that answer. A run that writes the slot before the answer has to invent a
+// value, and PENDING there says the gate never passed. Runs copied a slot line
+// out of a template before the gate and filled it with a placeholder. So no
+// template shows a slot, and one file owns every slot's form and position.
+// The scope of append-only history names each write that the protocol allows
+// in place, so no run reads the slot as a correction.
+test("each phase gate has one slot that holds only the developer's verbatim answer, and append-only history names its in-place writes", () => {
+  const read = (f: string) => fs.readFileSync(path.join(ROOT, f), "utf8").replace(/\s+/g, " ");
+  const rule = read("references/gate-slots.md");
+  assert.match(rule, /Read it when the developer answers a gate, before you write anything, at any phase\./);
+  assert.match(rule, /Write a gate slot only when the developer's answer passes the gate\./);
+  assert.match(rule, /Never write a placeholder in a slot\. PENDING, a dash, an empty value, and the template's bracket text are placeholders\./);
+  assert.match(rule, /A gate slot is a new record at the end of its phase, so append-only history allows it/);
+  assert.doesNotMatch(rule, /exception to append-only/);
+  // A one-shot run confirms its own gates, and that confirmation must not
+  // read as the developer's answer.
+  assert.match(rule, /but that confirmation is not the developer's answer\. Write it as a dated blockquote that names the run as its author, and leave the slot unwritten\./);
+  assert.match(read("SKILL.md"), /When the developer answers a gate, read `<skill-dir>\/references\/gate-slots\.md` before you write anything\./);
+  const slot = (label: string, n: number) => `\`**${label}:** [developer] at the Phase ${n} gate, verbatim "[answer]" **Date:** [date]\``;
+  const rows = [
+    `| 1 | The Problem Statement | ${slot("Confirmed by", 1)} |`,
+    `| 2 | The Open Questions | ${slot("Responded by", 2)} |`,
+    `| 3 | The Recommendation Brief and any Decision Log entry of Phase 3 | ${slot("Confirmed by", 3)} |`,
+    `| 4 | The Implementation Authorization | ${slot("Authorized by", 4)} |`,
+    `| 5 | The Decision Log | ${slot("Confirmed by", 5)} |`,
+    `| 6 | The Test Adversary Document | ${slot("Confirmed by", 6)} |`,
+    `| 7 | The PR Summary block, after Test Coverage Gaps | ${slot("Confirmed by", 7)} |`,
+    `| 8 | The Deployment Risk Statement | ${slot("Confirmed by", 8)} |`,
+    '| 9 | The Obligation Ticket List and its ledger lines | `**Decision Log status:** CLOSED **Closed by:** [developer] at the Phase 9 gate, verbatim "[answer]" **Date:** [date]` |',
+  ];
+  for (const row of rows) assert.ok(rule.includes(row), row);
+  assert.ok(rule.includes(slot("Confirmed by", 9)), "the slot for a log kept open at Phase 9");
+  // Every phase ends with its own slot, so a blockquote that the phase wrote
+  // sits above the slot, and no slot sits under a later phase's heading. A
+  // phase that ends with a Decision Log entry takes its slot right after that
+  // entry, and the parser ends the entry's fields there.
+  assert.match(rule, /Each phase gate has one slot, and every phase ends with its slot\. No phase holds another phase's slot\./);
+  assert.match(rule, /Write the slot at the end of the log when the answer passes the gate\. Block material that the phase wrote after its artifact, such as a dated blockquote, comes before the slot\./);
+  assert.match(rule, /When the phase ends with a Decision Log entry, the slot follows that entry's fields directly\./);
+  assert.doesNotMatch(rule, /below the H2 heading of the next section|A review-response gate after a PR round has no slot/);
+  assert.match(rule, /At the Phase 2 gate, no Open Questions line takes the answer\./);
+  // The companion sections that end at a developer's answer take a slot, and
+  // the ones with no gate take none.
+  assert.match(rule, /A section of kind `amendment`, `review`, or `ledger`, as `references\/sections\.md` defines them, ends with a slot when the developer's answer settles it\./);
+  assert.ok(rule.includes('`**Responded by:** [developer] at the review-response gate for PR #[N] round [k], verbatim "[answer]" **Date:** [date]`'));
+  assert.match(rule, /A section of kind `status`, `evidence`, or `ad-hoc` has no gate, so it takes no slot\./);
+  assert.match(read("references/phases/phase-2-literature-review.md"), /The Phase 2 gate slot quotes the answers/);
+  assert.doesNotMatch(read("references/phases/phase-2-literature-review.md"), /Open Questions list carries each answer/);
+  // A slot line or an answer arrow in a template is a line that a run copies
+  // before the gate, and the old placement rule called a gate answer block
+  // material.
+  for (const f of fs.readdirSync(path.join(ROOT, "references", "artifacts")).map(f => `references/artifacts/${f}`)){
+    assert.doesNotMatch(read(f), /\*\*(Confirmed|Authorized|Closed) by:|\[question\] →|Gate confirmations and any other block material/, f);
+    assert.doesNotMatch(fs.readFileSync(path.join(ROOT, f), "utf8"), /^Authorized by:/m, f);
+  }
+  const scope = read("references/sections.md");
+  assert.match(scope, /A written record never changes, and a correction is a new record\./);
+  assert.match(scope, /When the anchor drifts to another line, the cell's line hint follows it\./);
+  // Every slot is appended at the end of its phase, so the scope names it as
+  // a new record and never as an in-place write.
+  assert.match(scope, /The protocol allows three writes in place/);
+  assert.match(scope, /A gate slot is a new record, written once at the end of its phase when the developer's answer passes the gate, so append-only history already allows it\. `references\/gate-slots\.md` owns it\./);
+  assert.match(read("references/gate-slots.md"), /Write the slot once, as the last line of its phase\. Write nothing after the slot until the next phase starts\./);
+  assert.match(read("references/gate-slots.md"), /The next phase starts at its artifact's H2 heading, so write that heading before any record of that phase\./);
+  // An amended Problem Statement is a correction, so it is a new section and
+  // never a fifth in-place write.
+  assert.match(scope, /A Problem Statement amended after its gate is a new `## Problem Statement — amendment` section at the end of the log/);
+  assert.match(read("references/phases/phase-1-observation.md"), /A later change is a new section, as `references\/sections\.md` says/);
+  // The scope names each in-place write and its owner. The owner must still
+  // allow that write, or the scope says something false about it.
+  const owners: [string, RegExp][] = [
+    ["references/artifacts/decision-log.md", /apart from its Status line and a dated status note/],
+    ["references/artifacts/pre-mortem.md", /PENDING until the mitigation lands, then a verbatim anchor/],
+    ["references/artifacts/pre-mortem.md", /Found elsewhere in the file: drifted — update the hint\./],
+    ["references/artifacts/obligation-ticket-list.md", /To correct a mis-recorded line, fix that line in place\./],
+  ];
+  for (const [f, allows] of owners){
+    assert.ok(scope.includes(`\`${f}\``), `the scope does not name ${f}`);
+    assert.match(read(f), allows, f);
+  }
+  const readme = read("README.md");
+  assert.doesNotMatch(readme, /Nothing is edited after the fact\./);
+  assert.match(readme, /A gate answer fills its gate's slot once, as the last line of its phase\./);
+});
+
 // The model reads the front matter description before the skill loads and the
 // "When to run it" section after, so the two must give one answer. When they
 // disagreed, the description started runs that the body only offered. We
@@ -156,7 +242,7 @@ test("the description fits the 1,024-character limit for Agent Skills", () => {
   assert.ok(description.length <= 1024, `${description.length} characters`);
 });
 
-const SKILL_FILES = ["SKILL.md", "references/sections.md", "references/pull-request.md",
+const SKILL_FILES = ["SKILL.md", "references/sections.md", "references/pull-request.md", "references/gate-slots.md",
   ...["phases", "artifacts"].flatMap(d => fs.readdirSync(path.join(ROOT, "references", d)).map(f => `references/${d}/${f}`))];
 
 // Each line under references/ has one owner file. A second copy would drift

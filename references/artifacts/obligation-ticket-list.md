@@ -19,7 +19,6 @@ once and not copied into the exit condition, whose default disposition is record
 the entry closes VALIDATED, the closing note naming the acceptance, unless a newly available
 observable reopens the entry with a signal.
 
-**Decision Log status:** CLOSED   **Closed by:** [developer]   **Date:** [date]
 ```
 
 **Closing or re-anchoring a ticket, on the record.** A watch closes or re-anchors when you append

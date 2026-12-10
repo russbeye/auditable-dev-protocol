@@ -45,7 +45,7 @@ Three habits make the record worth reading later:
 
 - **Every decision carries a confidence word**, HIGH, MEDIUM, or LOW, plus where the confidence comes from: Claude saw it in the code, inferred it from how the codebase usually works, or took your word for it. Those are different claims, and the log keeps them apart.
 - **Every guess gets a watch.** A watch is a follow-up check with a question, a pass-or-fail condition, and a date. "The import job stays under 10 minutes on production data. Check on 2026-12-14." When the date comes, someone answers it, and the result goes in the log.
-- **The log is append-only.** Nothing is edited after the fact. A correction is a new line that says what changed and why, so the history stays honest.
+- **The log is append-only.** A written record never changes. A correction is a new line that says what changed and why, so the history stays honest. A gate answer fills its gate's slot once, as the last line of its phase. The gate waited for that answer, so the slot completes the gate and corrects nothing.
 
 You get a run that a reviewer, or you in six months, can audit against what actually happened.
 
