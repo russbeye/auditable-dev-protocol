@@ -27,8 +27,19 @@ const sigOf = (c: Corpus) => JSON.stringify([c.index.generated, c.index.tickets,
 function useLiveCorpus(fetchFn: FetchFn, openFeed: () => EventFeed | null): LiveCorpus {
   const [live, setLive] = useState<LiveState>({corpus: null, stale: false, booting: true, at: null, absent: false});
   const loadRef = useRef<() => void>(() => {});
+  // React keeps a skipped update until the next render, and a quiet corpus
+  // never renders. So we keep our own copy of the state we last gave React
+  // and call setLive only when a field really changes. Note: this effect must
+  // stay the only writer of live, or the copy goes out of step.
+  const shown = useRef<LiveState>(live);
   useEffect(() => {
     let alive = true, loading = false, again = false, broken = false, sig = "", absent = false;
+    const show = (next: Partial<LiveState>) => {
+      const prev = shown.current;
+      if ((Object.keys(next) as (keyof LiveState)[]).every(k => Object.is(prev[k], next[k]))) return;
+      shown.current = {...prev, ...next};
+      setLive(shown.current);
+    };
     // The server answers 404 for the listing when the repo has no .adp/ folder,
     // and it keeps watching for one. A thrown fetch or any other answer is a
     // failed load, so only that status marks the repo as absent.
@@ -48,12 +59,8 @@ function useLiveCorpus(fetchFn: FetchFn, openFeed: () => EventFeed | null): Live
         const s = c ? sigOf(c) : null;
         if (c && s !== sig){
           sig = s!;
-          setLive({corpus: c, stale: broken, booting: false, at: Date.now(), absent: false});
-        } else setLive(prev => {
-          const stale = c ? broken : !!prev.corpus;
-          const gone = !c && absent;
-          return prev.stale === stale && prev.absent === gone && !prev.booting ? prev : {...prev, stale, booting: false, absent: gone};
-        });
+          show({corpus: c, stale: broken, booting: false, at: Date.now(), absent: false});
+        } else show({stale: c ? broken : !!shown.current.corpus, booting: false, absent: !c && absent});
       } while (again);
       loading = false;
     };
@@ -63,7 +70,7 @@ function useLiveCorpus(fetchFn: FetchFn, openFeed: () => EventFeed | null): Live
     if (feed){
       feed.onopen = () => { broken = false; load(); };
       feed.onmessage = () => { load(); };
-      feed.onerror = () => { broken = true; if (alive) setLive(prev => prev.corpus && !prev.stale ? {...prev, stale: true} : prev); };
+      feed.onerror = () => { broken = true; if (alive && shown.current.corpus) show({stale: true}); };
     }
     return () => { alive = false; feed?.close(); };
   }, [fetchFn, openFeed]);

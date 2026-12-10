@@ -12,6 +12,7 @@ import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
 import {DIST_DIR, PACKS_DIR, SCRIPTS_DIR, stamp, type Health, type State} from "./adp-runtime.mts";
+import {logPaths, promptPaths, reviewPaths} from "../src/lib/adp-shell-lib.ts";
 
 // The launcher never passes a port. The browser tests pass one, so a server
 // they restart comes back on the port that the open page already watches.
@@ -86,10 +87,10 @@ function send(res: http.ServerResponse, status: number, type: string, body: stri
 const notFound = (res: http.ServerResponse, why: string) => send(res, 404, "text/plain; charset=utf-8", why + "\n");
 
 /* The open pages learn of a corpus change through server-sent events. We
-   check each file's path, size, and mtime once a second rather than trust
-   fs.watch. A watcher misses an editor's rename on some platforms, needs a
-   new watch for each new task directory, and fails without a word at the
-   inotify limit. The check runs only while a page listens. */
+   check the listing once a second rather than trust fs.watch. A watcher
+   misses an editor's rename on some platforms, needs a new watch for each
+   new task directory, and fails without a word at the inotify limit. The
+   check runs only while a page listens. */
 const CHECK_MS = 1000;
 const listeners = new Set<http.ServerResponse>();
 let lastPrint: string | null = null;
@@ -99,7 +100,15 @@ function fingerprint(): string | null {
   const dir = corpus();
   if (!dir) return null;
   try {
-    return corpusFiles(dir).map(f => {
+    const files = corpusFiles(dir);
+    // Every path is in the print, because the page indexes the whole listing.
+    // Only the files the page fetches add their size and mtime. An eval run can
+    // append to its own output several times a second, and each event makes
+    // every open page reload the whole corpus. We ask the page's own path rules,
+    // so the files we watch never drift from the files the page reads.
+    const read = new Set([...logPaths(files), ...promptPaths(files), ...reviewPaths(files)]);
+    return files.map(f => {
+      if (!read.has(f)) return f;
       // A file removed between the listing and its stat simply leaves the
       // print. The next check sees the listing without it.
       try { const s = fs.statSync(path.join(dir, f)); return f + "\t" + s.size + "\t" + s.mtimeMs; }
