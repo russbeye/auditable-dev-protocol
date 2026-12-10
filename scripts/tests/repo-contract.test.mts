@@ -148,7 +148,7 @@ test("each phase gate has one slot that holds only the developer's verbatim answ
     "| 2 | The end of each line under Open Questions | ` → [the developer's answer, verbatim, OR: UNANSWERED — carried to Phase 3]` |",
     `| 3 | The last line of the Recommendation Brief | ${slot("Confirmed by", 3)} |`,
     `| 4 | The last line of the Implementation Authorization | ${slot("Authorized by", 4)} |`,
-    `| 5 | The first line below the H2 heading of the next section that the run writes | ${slot("Confirmed by", 5)} |`,
+    `| 5 | Below the H2 heading of the next section that the run writes, after any Phase 5 block material | ${slot("Confirmed by", 5)} |`,
     `| 6 | The last line of the Test Adversary Document | ${slot("Confirmed by", 6)} |`,
     `| 7 | The last line of the PR Summary block, after Test Coverage Gaps | ${slot("Confirmed by", 7)} |`,
     `| 8 | The last line of the Deployment Risk Statement | ${slot("Confirmed by", 8)} |`,
@@ -157,6 +157,12 @@ test("each phase gate has one slot that holds only the developer's verbatim answ
   for (const row of rows) assert.ok(rule.includes(row), row);
   assert.ok(rule.includes(slot("Confirmed by", 9)), "the slot for a log kept open at Phase 9");
   assert.match(rule, /The Phase 5 slot never goes above that heading\./);
+  // A gate slot is the last line of its phase. At Phase 5 the next section's
+  // heading comes first, so a blockquote that belongs to Phase 5 sits between
+  // that heading and the slot, and both owner files give that one order.
+  assert.match(rule, /A gate slot is the last line of its phase\. So Phase 5 block material, such as a dated blockquote, goes below that heading first\. The Phase 5 slot follows it/);
+  assert.match(rule, /At the Phase 5 gate, that blockquote waits for the next section's heading/);
+  assert.match(read("references/artifacts/decision-log.md"), /goes at the start of the next section that the run writes, before the Phase 5 gate slot and that section's template text\./);
   // A slot line or an answer arrow in a template is a line that a run copies
   // before the gate, and the old placement rule called a gate answer block
   // material.
@@ -166,6 +172,10 @@ test("each phase gate has one slot that holds only the developer's verbatim answ
   }
   const scope = read("references/sections.md");
   assert.match(scope, /A written record never changes, and a correction is a new record\./);
+  // An amended Problem Statement is a correction, so it is a new section and
+  // never a fifth in-place write.
+  assert.match(scope, /A Problem Statement amended after its gate is a new `## Problem Statement — amendment` section at the end of the log/);
+  assert.match(read("references/phases/phase-1-observation.md"), /A later change is a new section, as `references\/sections\.md` says/);
   // The scope names each in-place write and its owner. The owner must still
   // allow that write, or the scope says something false about it.
   const owners: [string, RegExp][] = [

@@ -91,4 +91,6 @@ record. The protocol allows four writes in place, and the file that owns each on
 - A mis-recorded ledger line, fixed in place. `references/artifacts/obligation-ticket-list.md` owns
   it.
 
-Every other record stays as written.
+Every other record stays as written. A Problem Statement amended after its gate is a new
+`## Problem Statement — amendment` section at the end of the log, and its Revision history gives
+the reason. The first Problem Statement stays as written.

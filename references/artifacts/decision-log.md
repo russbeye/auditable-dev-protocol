@@ -37,7 +37,8 @@ entry there. The first such heading is the canonical one, and each later heading
 log. Decisions start at Phase 3, so a run's first entry comes at Phase 3 or later. Two records may
 come earlier: a skipped phase, logged when the skip happens, and a declared deferral, logged at
 Phase 1. Block material that comes after an entry, such as a dated blockquote, goes at the start
-of the next section that the run writes, before that section's template text.
+of the next section that the run writes, before the Phase 5 gate slot and that section's template
+text.
 
 [repeat per non-trivial decision]
 ```

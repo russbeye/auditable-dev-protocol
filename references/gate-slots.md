@@ -14,14 +14,16 @@ table gives the position and the form of each slot:
 | 2 | The end of each line under Open Questions | ` → [the developer's answer, verbatim, OR: UNANSWERED — carried to Phase 3]` |
 | 3 | The last line of the Recommendation Brief | `**Confirmed by:** [developer] at the Phase 3 gate, verbatim "[answer]"   **Date:** [date]` |
 | 4 | The last line of the Implementation Authorization | `**Authorized by:** [developer] at the Phase 4 gate, verbatim "[answer]"   **Date:** [date]` |
-| 5 | The first line below the H2 heading of the next section that the run writes | `**Confirmed by:** [developer] at the Phase 5 gate, verbatim "[answer]"   **Date:** [date]` |
+| 5 | Below the H2 heading of the next section that the run writes, after any Phase 5 block material | `**Confirmed by:** [developer] at the Phase 5 gate, verbatim "[answer]"   **Date:** [date]` |
 | 6 | The last line of the Test Adversary Document | `**Confirmed by:** [developer] at the Phase 6 gate, verbatim "[answer]"   **Date:** [date]` |
 | 7 | The last line of the PR Summary block, after Test Coverage Gaps | `**Confirmed by:** [developer] at the Phase 7 gate, verbatim "[answer]"   **Date:** [date]` |
 | 8 | The last line of the Deployment Risk Statement | `**Confirmed by:** [developer] at the Phase 8 gate, verbatim "[answer]"   **Date:** [date]` |
 | 9 | The last line of the Obligation Ticket List | `**Decision Log status:** CLOSED   **Closed by:** [developer] at the Phase 9 gate, verbatim "[answer]"   **Date:** [date]` |
 
 The Phase 5 slot never goes above that heading. There it follows the last Decision Log entry, and
-the Decision Log parser reads the slot as one more field of that entry.
+the Decision Log parser reads the slot as one more field of that entry. A gate slot is the last line
+of its phase. So Phase 5 block material, such as a dated blockquote, goes below that heading first.
+The Phase 5 slot follows it, and the next section's template text follows the slot.
 
 The Phase 9 slot closes the Decision Log, and the corpus index reads the run as closed from it.
 When the developer keeps the log open at the Phase 9 gate, write this slot in its place, and write
@@ -49,7 +51,8 @@ developer's go-ahead. The slot completes the gate. It does not correct, adjust, 
 
 **An answer that does not pass the gate.** A correction, a challenge, or a question sends the run
 back into the phase. Write that answer at the end of the log as a dated blockquote that quotes it
-verbatim, and leave the slot unwritten. An answer that corrects the artifact and also passes the
+verbatim, and leave the slot unwritten. At the Phase 5 gate, that blockquote waits for the next
+section's heading, as the Phase 5 rule above says. An answer that corrects the artifact and also passes the
 gate goes in the slot whole. A review-response gate after a PR round has no slot. Its answer goes in
 a dated blockquote the same way.
 
