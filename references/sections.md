@@ -92,6 +92,6 @@ record. The protocol allows three writes in place, and the file that owns each o
 Every other record stays as written. A gate slot is a new record, written once at the end of its
 phase when the developer's answer passes the gate, so append-only history already allows it.
 `references/gate-slots.md` owns it. A gate is a hold that waits for the developer's go-ahead, so
-the slot completes the gate. It is not a correction or an adjustment. A Problem Statement amended after its gate is a new
-`## Problem Statement — amendment` section at the end of the log, and its Revision history gives
-the reason. The first Problem Statement stays as written.
+the slot completes the gate. It is not a correction or an adjustment. A Problem Statement amended
+after its gate is a new `## Problem Statement — amendment` section at the end of the log, and its
+Revision history gives the reason. The first Problem Statement stays as written.
