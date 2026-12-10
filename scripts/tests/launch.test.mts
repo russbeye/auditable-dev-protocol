@@ -248,6 +248,44 @@ test("an open event stream hears a log edit and a new task within 2 s, and nothi
   assert.equal(await getWithHost(baseOf(url) + "/events", "attacker.example"), 403);
 });
 
+/* The page reads only audit logs, prompts, and review rounds, plus the
+   listing. An eval run can append to its own output several times a second,
+   and each event makes every open page reload the whole corpus. So a write
+   to a file the page never reads stays quiet, while each change the page
+   shows still sends one event. */
+test("an append to a file the page never reads sends no event, and each change the page reads sends one", {timeout: 30_000}, async () => {
+  const root = makeRepo("narrow");
+  const task = path.join(root, ".adp", "T-001");
+  fs.mkdirSync(path.join(task, "eval-kit"));
+  fs.writeFileSync(path.join(task, "eval-kit", "S1.jsonl"), "{}\n", "utf8");
+  fs.writeFileSync(path.join(task, "prompt.yaml"), "schema_version: \"1.0\"\n", "utf8");
+  fs.writeFileSync(path.join(task, "pr-review-PR1-20261209-r1.md"), "# r1\n", "utf8");
+  const url = await launch(root, fs.mkdtempSync(path.join(sandbox, "tmp-")));
+  await track(url);
+  const ev = await openEvents(baseOf(url) + "/events");
+  const events = () => ev.text.split("data: change\n\n").length - 1;
+  try {
+    await new Promise(r => setTimeout(r, 1500));
+    for (let i = 0; i < 3; i++){
+      fs.appendFileSync(path.join(task, "eval-kit", "S1.jsonl"), "{}\n", "utf8");
+      await new Promise(r => setTimeout(r, 1000));
+    }
+    assert.equal(events(), 0, "an eval-kit append sent an event");
+    const edits: [string, () => void][] = [
+      ["audit log", () => fs.appendFileSync(path.join(task, "audit-log.md"), "\n", "utf8")],
+      ["prompt", () => fs.appendFileSync(path.join(task, "prompt.yaml"), "\n", "utf8")],
+      ["review round", () => fs.appendFileSync(path.join(task, "pr-review-PR1-20261209-r1.md"), "\n", "utf8")],
+      ["new unread file", () => fs.writeFileSync(path.join(task, "eval-kit", "S2.jsonl"), "{}\n", "utf8")],
+      ["removed unread file", () => fs.rmSync(path.join(task, "eval-kit", "S1.jsonl"))],
+    ];
+    for (const [what, edit] of edits){
+      const before = events();
+      edit();
+      assert.ok(await ev.waitFor("data: change\n\n".repeat(before + 1), 2000), "no event within 2 s of the " + what + " edit");
+    }
+  } finally { await ev.close(); }
+});
+
 /* R1: a second launch reuses the live server. */
 test("a second launch prints the same URL and starts no second server", async () => {
   const again = await launch(repo, tmpMain);
