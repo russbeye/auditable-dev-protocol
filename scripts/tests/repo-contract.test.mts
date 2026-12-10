@@ -188,6 +188,7 @@ test("each phase gate has one slot that holds only the developer's verbatim answ
   assert.match(scope, /The protocol allows three writes in place/);
   assert.match(scope, /A gate slot is a new record, written once at the end of its phase when the developer's answer passes the gate, so append-only history already allows it\. `references\/gate-slots\.md` owns it\./);
   assert.match(read("references/gate-slots.md"), /Write the slot once, as the last line of its phase\. Write nothing after the slot until the next phase starts\./);
+  assert.match(read("references/gate-slots.md"), /The next phase starts at its artifact's H2 heading, so write that heading before any record of that phase\./);
   // An amended Problem Statement is a correction, so it is a new section and
   // never a fifth in-place write.
   assert.match(scope, /A Problem Statement amended after its gate is a new `## Problem Statement — amendment` section at the end of the log/);

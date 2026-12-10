@@ -53,7 +53,8 @@ When the developer closes the log later, write the status line then, at the end 
 - Never write a placeholder in a slot. PENDING, a dash, an empty value, and the template's bracket
   text are placeholders. Until the developer answers, the slot line does not exist.
 - Write the slot once, as the last line of its phase. Write nothing after the slot until the next
-  phase starts. A note on how the run reads the answer goes in the next phase's artifact.
+  phase starts. A note on how the run reads the answer goes in the next phase's artifact. The next
+  phase starts at its artifact's H2 heading, so write that heading before any record of that phase.
 - Quote the answer verbatim. Give the developer's name, the gate, and the date of the answer.
 
 A slot written before the answer says that the gate passed when it did not. PENDING is worse,
