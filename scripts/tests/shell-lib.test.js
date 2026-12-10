@@ -141,6 +141,23 @@ test("loadCorpus percent-encodes each path segment of a fetch", async () => {
   assert.equal(got.index.tickets.length, 1);
 });
 
+/* The server sends a change event only for the files these three rules
+   select, plus the listing. A fetch outside the rules would render once and
+   then never refresh. If you add a fetch, add its rule beside the others so
+   the server watches the same file. */
+test("loadCorpus fetches exactly the files logPaths, promptPaths, and reviewPaths select", async () => {
+  const files = ["T-1-a/audit-log.md", "T-1-a/prompt.yaml", "T-1-a/pr-review-PR1-20261209-r1.md",
+                 "T-1-a/eval-kit/S1.jsonl", "T-1-a/eval-kit/prompt.yaml", "T-1-a/notes.md",
+                 "T-1-a/references/audit-log.md", "README.md"];
+  const texts = Object.fromEntries(files.map(p => [p, p.endsWith("audit-log.md") ? LOG : "x\n"]));
+  const fetched = [];
+  const fetchFn = u => { if (u !== "corpus.json") fetched.push(decodeURIComponent(u.slice("corpus/".length))); return corpusFetch({root: "demo", files}, texts)(u); };
+  assert.ok(await S.loadCorpus(fetchFn, {now: NOW}));
+  const ruled = [...S.logPaths(files), ...S.promptPaths(files), ...S.reviewPaths(files)];
+  assert.deepEqual([...fetched].sort(), [...ruled].sort());
+  assert.deepEqual([...ruled].sort(), ["T-1-a/audit-log.md", "T-1-a/pr-review-PR1-20261209-r1.md", "T-1-a/prompt.yaml"]);
+});
+
 // ---- lib: the top bar ----
 
 test("the repo label separates a missing corpus from a nameless project", () => {
