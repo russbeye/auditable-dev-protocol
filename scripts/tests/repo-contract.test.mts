@@ -144,25 +144,28 @@ test("each phase gate has one slot that holds only the developer's verbatim answ
   assert.match(read("SKILL.md"), /When the developer answers a gate, read `<skill-dir>\/references\/gate-slots\.md` before you write anything\./);
   const slot = (label: string, n: number) => `\`**${label}:** [developer] at the Phase ${n} gate, verbatim "[answer]" **Date:** [date]\``;
   const rows = [
-    `| 1 | The last line of the Problem Statement | ${slot("Confirmed by", 1)} |`,
-    "| 2 | The end of each line under Open Questions | ` → [the developer's answer, verbatim, OR: UNANSWERED — carried to Phase 3]` |",
-    `| 3 | The last line of the Recommendation Brief | ${slot("Confirmed by", 3)} |`,
-    `| 4 | The last line of the Implementation Authorization | ${slot("Authorized by", 4)} |`,
-    `| 5 | Below the H2 heading of the next section that the run writes, after any Phase 5 block material | ${slot("Confirmed by", 5)} |`,
-    `| 6 | The last line of the Test Adversary Document | ${slot("Confirmed by", 6)} |`,
-    `| 7 | The last line of the PR Summary block, after Test Coverage Gaps | ${slot("Confirmed by", 7)} |`,
-    `| 8 | The last line of the Deployment Risk Statement | ${slot("Confirmed by", 8)} |`,
-    '| 9 | The last line of the Obligation Ticket List | `**Decision Log status:** CLOSED **Closed by:** [developer] at the Phase 9 gate, verbatim "[answer]" **Date:** [date]` |',
+    `| 1 | The Problem Statement | ${slot("Confirmed by", 1)} |`,
+    "| 2 | The Open Questions, each line with its answer at the end | ` → [the developer's answer, verbatim, OR: UNANSWERED — carried to Phase 3]` |",
+    `| 3 | The Recommendation Brief and any Decision Log entry of Phase 3 | ${slot("Confirmed by", 3)} |`,
+    `| 4 | The Implementation Authorization | ${slot("Authorized by", 4)} |`,
+    `| 5 | The Decision Log | ${slot("Confirmed by", 5)} |`,
+    `| 6 | The Test Adversary Document | ${slot("Confirmed by", 6)} |`,
+    `| 7 | The PR Summary block, after Test Coverage Gaps | ${slot("Confirmed by", 7)} |`,
+    `| 8 | The Deployment Risk Statement | ${slot("Confirmed by", 8)} |`,
+    '| 9 | The Obligation Ticket List and its ledger lines | `**Decision Log status:** CLOSED **Closed by:** [developer] at the Phase 9 gate, verbatim "[answer]" **Date:** [date]` |',
   ];
   for (const row of rows) assert.ok(rule.includes(row), row);
   assert.ok(rule.includes(slot("Confirmed by", 9)), "the slot for a log kept open at Phase 9");
-  assert.match(rule, /The Phase 5 slot never goes above that heading\./);
-  // A gate slot is the last line of its phase. At Phase 5 the next section's
-  // heading comes first, so a blockquote that belongs to Phase 5 sits between
-  // that heading and the slot, and both owner files give that one order.
-  assert.match(rule, /A gate slot is the last line of its phase\. So Phase 5 block material, such as a dated blockquote, goes below that heading first\. The Phase 5 slot follows it/);
-  assert.match(rule, /At the Phase 5 gate, that blockquote waits for the next section's heading/);
-  assert.match(read("references/artifacts/decision-log.md"), /goes at the start of the next section that the run writes, before the Phase 5 gate slot and that section's template text\./);
+  // Every phase ends with its slot, so a blockquote that the phase wrote sits
+  // above the slot. A log that ends with a Decision Log entry cannot take the
+  // slot there, because the parser would read it as a field of that entry, so
+  // the slot moves below the next heading, and both owner files give that order.
+  assert.match(rule, /Each phase gate has one slot, and every phase ends with its slot\./);
+  assert.match(rule, /Write the slot at the end of the log when the answer passes the gate\. Block material that the phase wrote after its artifact, such as a dated blockquote, comes before the slot\./);
+  assert.match(rule, /When the log ends with a Decision Log entry, the slot never goes there\./);
+  assert.match(rule, /The phase's block material goes below that heading first, then the slot, then the section's template text\./);
+  assert.match(rule, /that blockquote waits for the next section's heading, as the entry rule above says/);
+  assert.match(read("references/artifacts/decision-log.md"), /goes at the start of the next section that the run writes, before the gate slot and that section's template text\./);
   // A slot line or an answer arrow in a template is a line that a run copies
   // before the gate, and the old placement rule called a gate answer block
   // material.
@@ -179,7 +182,7 @@ test("each phase gate has one slot that holds only the developer's verbatim answ
   // The scope names each in-place write and its owner. The owner must still
   // allow that write, or the scope says something false about it.
   const owners: [string, RegExp][] = [
-    ["references/gate-slots.md", /Write the slot once, at its own position in its artifact/],
+    ["references/gate-slots.md", /Write the slot once, as the last line of its phase\./],
     ["references/artifacts/decision-log.md", /apart from its Status line and a dated status note/],
     ["references/artifacts/pre-mortem.md", /PENDING until the mitigation lands, then a verbatim anchor/],
     ["references/artifacts/obligation-ticket-list.md", /To correct a mis-recorded line, fix that line in place\./],
