@@ -61,3 +61,46 @@ test("a reload that finds the corpus unchanged keeps no copy of that corpus aliv
   assert.ok(alive <= 1, `${alive} of ${RELOADS} unchanged reloads still hold their corpus`);
   cleanup();
 });
+
+/* The hook skips every update that changes nothing, so a skip that is too
+   eager would leave a stale or absent mark on screen. We walk an unchanged
+   corpus through each state change the page shows and read the state after
+   each step. */
+test("an unchanged corpus still moves through stale, absent, and back to live", async () => {
+  let mode: "up" | "down" | "gone" = "up";
+  const fetchFn = (async (u: string) => {
+    if (mode === "down") throw new Error("offline");
+    if (mode === "gone") return {ok: false, status: 404} as FetchResponse;
+    return u === "corpus.json" ? ok({root: "r", files: ["T-001/audit-log.md"]}) : ok("# T-001\n");
+  }) as FetchFn;
+  const feed = new FakeFeed();
+  const openFeed = () => feed as unknown as EventFeed;
+  let seen = null as ReturnType<typeof useLiveCorpus> | null;
+  const Probe = () => { seen = useLiveCorpus(fetchFn, openFeed); return null; };
+  const turn = () => act(async () => { for (let i = 0; i < 4; i++) await new Promise(r => setTimeout(r, 0)); });
+  const state = () => ({stale: seen!.stale, absent: seen!.absent, booting: seen!.booting});
+  vi.spyOn(console, "warn").mockImplementation(() => {});
+  render(createElement(Probe));
+  await turn();
+  const first = seen!.corpus, at = seen!.at;
+  assert.ok(first);
+  assert.deepEqual(state(), {stale: false, absent: false, booting: false});
+  await act(async () => { feed.onerror!(); });
+  assert.deepEqual(state(), {stale: true, absent: false, booting: false}, "a broken stream marks the corpus stale");
+  await act(async () => { feed.onmessage!(); }); await turn();
+  assert.equal(seen!.stale, true, "a load while the stream stays broken keeps the stale mark");
+  await act(async () => { feed.onopen!(); }); await turn();
+  assert.deepEqual(state(), {stale: false, absent: false, booting: false}, "a reopen with an unchanged corpus clears the stale mark");
+  mode = "down";
+  await act(async () => { feed.onmessage!(); }); await turn();
+  assert.deepEqual(state(), {stale: true, absent: false, booting: false}, "a failed load marks the corpus stale");
+  mode = "gone";
+  await act(async () => { feed.onmessage!(); }); await turn();
+  assert.deepEqual(state(), {stale: true, absent: true, booting: false}, "a 404 listing marks the repo absent");
+  mode = "up";
+  await act(async () => { feed.onmessage!(); }); await turn();
+  assert.deepEqual(state(), {stale: false, absent: false, booting: false}, "a good load clears both marks");
+  assert.equal(seen!.corpus, first, "an unchanged corpus keeps its identity, so nothing re-renders from it");
+  assert.equal(seen!.at, at, "an unchanged corpus keeps the time of the last real change");
+  cleanup();
+});

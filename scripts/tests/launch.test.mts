@@ -276,6 +276,7 @@ test("an append to a file the page never reads sends no event, and each change t
       ["prompt", () => fs.appendFileSync(path.join(task, "prompt.yaml"), "\n", "utf8")],
       ["review round", () => fs.appendFileSync(path.join(task, "pr-review-PR1-20261209-r1.md"), "\n", "utf8")],
       ["new unread file", () => fs.writeFileSync(path.join(task, "eval-kit", "S2.jsonl"), "{}\n", "utf8")],
+      ["removed unread file", () => fs.rmSync(path.join(task, "eval-kit", "S1.jsonl"))],
     ];
     for (const [what, edit] of edits){
       const before = events();
