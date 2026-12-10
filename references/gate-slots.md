@@ -58,9 +58,9 @@ When the developer closes the log later, write the status line then, at the end 
 A slot written before the answer says that the gate passed when it did not. PENDING is worse,
 because in this protocol PENDING means promised work not done.
 
-**A gate slot is not a correction.** A gate slot is the exception to append-only history.
-`references/sections.md` states that history and its scope. A gate is a hold that waits for the
-developer's go-ahead. The slot completes the gate. It does not correct, adjust, or replace a record.
+**A gate slot is not a correction.** A gate slot is a new record at the end of its phase, so
+append-only history allows it, as `references/sections.md` says. The slot completes the gate. It
+does not correct, adjust, or replace a record.
 
 **An answer that does not pass the gate.** A correction, a challenge, or a question sends the run
 back into the phase. Write that answer at the end of the log as a dated blockquote that quotes it

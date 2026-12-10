@@ -137,7 +137,8 @@ test("each phase gate has one slot that holds only the developer's verbatim answ
   assert.match(rule, /Read it when the developer answers a gate, before you write anything, at any phase\./);
   assert.match(rule, /Write a gate slot only when the developer's answer passes the gate\./);
   assert.match(rule, /Never write a placeholder in a slot\. PENDING, a dash, an empty value, and the template's bracket text are placeholders\./);
-  assert.match(rule, /A gate slot is the exception to append-only history\./);
+  assert.match(rule, /A gate slot is a new record at the end of its phase, so append-only history allows it/);
+  assert.doesNotMatch(rule, /exception to append-only/);
   // A one-shot run confirms its own gates, and that confirmation must not
   // read as the developer's answer.
   assert.match(rule, /but that confirmation is not the developer's answer\. Write it as a dated blockquote that names the run as its author, and leave the slot unwritten\./);
@@ -182,6 +183,11 @@ test("each phase gate has one slot that holds only the developer's verbatim answ
   const scope = read("references/sections.md");
   assert.match(scope, /A written record never changes, and a correction is a new record\./);
   assert.match(scope, /When the anchor drifts to another line, the cell's line hint follows it\./);
+  // Every slot is appended at the end of its phase, so the scope names it as
+  // a new record and never as an in-place write.
+  assert.match(scope, /The protocol allows three writes in place/);
+  assert.match(scope, /A gate slot is a new record, written once at the end of its phase when the developer's answer passes the gate, so append-only history already allows it\. `references\/gate-slots\.md` owns it\./);
+  assert.match(read("references/gate-slots.md"), /Write the slot once, as the last line of its phase\./);
   // An amended Problem Statement is a correction, so it is a new section and
   // never a fifth in-place write.
   assert.match(scope, /A Problem Statement amended after its gate is a new `## Problem Statement — amendment` section at the end of the log/);
@@ -189,7 +195,6 @@ test("each phase gate has one slot that holds only the developer's verbatim answ
   // The scope names each in-place write and its owner. The owner must still
   // allow that write, or the scope says something false about it.
   const owners: [string, RegExp][] = [
-    ["references/gate-slots.md", /Write the slot once, as the last line of its phase\./],
     ["references/artifacts/decision-log.md", /apart from its Status line and a dated status note/],
     ["references/artifacts/pre-mortem.md", /PENDING until the mitigation lands, then a verbatim anchor/],
     ["references/artifacts/pre-mortem.md", /Found elsewhere in the file: drifted — update the hint\./],
