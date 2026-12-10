@@ -56,6 +56,8 @@ When the developer closes the log later, write the status line then, at the end 
   phase starts. A note on how the run reads the answer goes in the next phase's artifact. The next
   phase starts at its artifact's H2 heading, so write that heading before any record of that phase.
 - Quote the answer verbatim. Give the developer's name, the gate, and the date of the answer.
+- Write the developer's name as `git config adp.displayName` gives it. When that key is unset, use
+  `git config user.name`. When neither is set, ask the developer for the name.
 
 A slot written before the answer says that the gate passed when it did not. PENDING is worse,
 because in this protocol PENDING means promised work not done.
@@ -69,8 +71,9 @@ back into the phase. Write that answer at the end of the log as a dated blockquo
 verbatim, and leave the slot unwritten. An answer that corrects the artifact and also passes the
 gate goes in the slot whole.
 
-**A gate with no developer at it.** A one-shot run writes its gate confirmation out, as *Your stance
-inside the protocol* says, but that confirmation is not the developer's answer. Write it as a dated
-blockquote that names the run as its author, and leave the slot unwritten. An answer that the
-developer gave before the gate, for example in the filled prompt, passes the gate. The slot quotes
-that answer and names where the developer gave it.
+**A gate with no developer answer.** The run stops at the gate and waits. Only the developer's
+answer, sent in a message after the gate question, passes the gate. An answer written before the
+gate, in the filled prompt or in the request, does not pass it. A request to confirm the gate for
+the developer, or to continue on a best assumption, does not pass it either. Write such a request
+at the end of the log as a dated blockquote that quotes it verbatim. Then ask the gate question,
+and leave the slot unwritten.
