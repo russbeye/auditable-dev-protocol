@@ -83,7 +83,7 @@ test("the Decision Log template says where an entry goes, and no protocol text t
   const template = read("references/artifacts/decision-log.md");
   assert.match(template, /Write each entry under the last ## Decision Log heading in the log when no other section follows that heading\./);
   assert.match(template, /Otherwise open a new ## Decision Log heading at the end of the log/);
-  assert.match(template, /goes at the start of the next section that the run writes/);
+  assert.match(template, /The parser ends an entry's fields at a blockquote, a code fence, or a gate slot line\./);
   assert.doesNotMatch(read("SKILL.md"), /opens in Phase 5/);
   for (const f of ["references/phases/phase-2-literature-review.md", "references/artifacts/knowledge-gap.md"])
     assert.doesNotMatch(read(f), /accepted unknown|logged to Decision Log/i, f);
@@ -145,7 +145,7 @@ test("each phase gate has one slot that holds only the developer's verbatim answ
   const slot = (label: string, n: number) => `\`**${label}:** [developer] at the Phase ${n} gate, verbatim "[answer]" **Date:** [date]\``;
   const rows = [
     `| 1 | The Problem Statement | ${slot("Confirmed by", 1)} |`,
-    "| 2 | The Open Questions, each line with its answer at the end | ` → [the developer's answer, verbatim, OR: UNANSWERED — carried to Phase 3]` |",
+    `| 2 | The Open Questions | ${slot("Responded by", 2)} |`,
     `| 3 | The Recommendation Brief and any Decision Log entry of Phase 3 | ${slot("Confirmed by", 3)} |`,
     `| 4 | The Implementation Authorization | ${slot("Authorized by", 4)} |`,
     `| 5 | The Decision Log | ${slot("Confirmed by", 5)} |`,
@@ -156,16 +156,22 @@ test("each phase gate has one slot that holds only the developer's verbatim answ
   ];
   for (const row of rows) assert.ok(rule.includes(row), row);
   assert.ok(rule.includes(slot("Confirmed by", 9)), "the slot for a log kept open at Phase 9");
-  // Every phase ends with its slot, so a blockquote that the phase wrote sits
-  // above the slot. A log that ends with a Decision Log entry cannot take the
-  // slot there, because the parser would read it as a field of that entry, so
-  // the slot moves below the next heading, and both owner files give that order.
-  assert.match(rule, /Each phase gate has one slot, and every phase ends with its slot\./);
+  // Every phase ends with its own slot, so a blockquote that the phase wrote
+  // sits above the slot, and no slot sits under a later phase's heading. A
+  // phase that ends with a Decision Log entry takes its slot right after that
+  // entry, and the parser ends the entry's fields there.
+  assert.match(rule, /Each phase gate has one slot, and every phase ends with its slot\. No phase holds another phase's slot\./);
   assert.match(rule, /Write the slot at the end of the log when the answer passes the gate\. Block material that the phase wrote after its artifact, such as a dated blockquote, comes before the slot\./);
-  assert.match(rule, /When the log ends with a Decision Log entry, the slot never goes there\./);
-  assert.match(rule, /The phase's block material goes below that heading first, then the slot, then the section's template text\./);
-  assert.match(rule, /that blockquote waits for the next section's heading, as the entry rule above says/);
-  assert.match(read("references/artifacts/decision-log.md"), /goes at the start of the next section that the run writes, before the gate slot and that section's template text\./);
+  assert.match(rule, /When the phase ends with a Decision Log entry, the slot follows that entry's fields directly\./);
+  assert.doesNotMatch(rule, /below the H2 heading of the next section|A review-response gate after a PR round has no slot/);
+  assert.match(rule, /At the Phase 2 gate, no Open Questions line takes the answer\./);
+  // The companion sections that end at a developer's answer take a slot, and
+  // the ones with no gate take none.
+  assert.match(rule, /A section of kind `amendment`, `review`, or `ledger`, as `references\/sections\.md` defines them, ends with a slot when the developer's answer settles it\./);
+  assert.ok(rule.includes('`**Responded by:** [developer] at the review-response gate for PR #[N] round [k], verbatim "[answer]" **Date:** [date]`'));
+  assert.match(rule, /A section of kind `status`, `evidence`, or `ad-hoc` has no gate, so it takes no slot\./);
+  assert.match(read("references/phases/phase-2-literature-review.md"), /The Phase 2 gate slot quotes the answers/);
+  assert.doesNotMatch(read("references/phases/phase-2-literature-review.md"), /Open Questions list carries each answer/);
   // A slot line or an answer arrow in a template is a line that a run copies
   // before the gate, and the old placement rule called a gate answer block
   // material.
@@ -175,6 +181,7 @@ test("each phase gate has one slot that holds only the developer's verbatim answ
   }
   const scope = read("references/sections.md");
   assert.match(scope, /A written record never changes, and a correction is a new record\./);
+  assert.match(scope, /When the anchor drifts to another line, the cell's line hint follows it\./);
   // An amended Problem Statement is a correction, so it is a new section and
   // never a fifth in-place write.
   assert.match(scope, /A Problem Statement amended after its gate is a new `## Problem Statement — amendment` section at the end of the log/);
@@ -185,6 +192,7 @@ test("each phase gate has one slot that holds only the developer's verbatim answ
     ["references/gate-slots.md", /Write the slot once, as the last line of its phase\./],
     ["references/artifacts/decision-log.md", /apart from its Status line and a dated status note/],
     ["references/artifacts/pre-mortem.md", /PENDING until the mitigation lands, then a verbatim anchor/],
+    ["references/artifacts/pre-mortem.md", /Found elsewhere in the file: drifted — update the hint\./],
     ["references/artifacts/obligation-ticket-list.md", /To correct a mis-recorded line, fix that line in place\./],
   ];
   for (const [f, allows] of owners){
@@ -193,7 +201,7 @@ test("each phase gate has one slot that holds only the developer's verbatim answ
   }
   const readme = read("README.md");
   assert.doesNotMatch(readme, /Nothing is edited after the fact\./);
-  assert.match(readme, /A gate answer fills its gate's slot once, in place\./);
+  assert.match(readme, /A gate answer fills its gate's slot once, as the last line of its phase\./);
 });
 
 // The model reads the front matter description before the skill loads and the
