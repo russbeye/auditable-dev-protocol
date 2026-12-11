@@ -139,9 +139,6 @@ test("each phase gate has one slot that holds only the developer's verbatim answ
   assert.match(rule, /Never write a placeholder in a slot\. PENDING, a dash, an empty value, and the template's bracket text are placeholders\./);
   assert.match(rule, /A gate slot is a new record at the end of its phase, so append-only history allows it/);
   assert.doesNotMatch(rule, /exception to append-only/);
-  // A one-shot run confirms its own gates, and that confirmation must not
-  // read as the developer's answer.
-  assert.match(rule, /but that confirmation is not the developer's answer\. Write it as a dated blockquote that names the run as its author, and leave the slot unwritten\./);
   assert.match(read("SKILL.md"), /When the developer answers a gate, read `<skill-dir>\/references\/gate-slots\.md` before you write anything\./);
   const slot = (label: string, n: number) => `\`**${label}:** [developer] at the Phase ${n} gate, verbatim "[answer]" **Date:** [date]\``;
   const rows = [
@@ -263,6 +260,45 @@ test("each phase rule and template sits in one file, and SKILL.md holds none of 
     }
   }
   assert.deepEqual(copied, []);
+});
+
+// A person confirms every gate, and the model never does. A run that wrote its
+// own confirmation could pass every gate with nobody reading the artifacts. So
+// we fail any skill file that keeps a solo, one-shot, or forcing-function rule.
+// We also fail a line that lets a filled prompt pass a gate, tells the model to
+// confirm or fill a slot itself, or gives evals their own gate rule. An eval
+// driver passes gates the way a person does, with a message after each gate
+// question, so the skill text needs no rule for evals. Note: a word list
+// cannot catch every paraphrase, so review still reads new gate text.
+const SELF_CONFIRM = new RegExp([
+  String.raw`\bsolo\b`, "one-shot", "forcing function", "someone other than the primary developer", "write the gate confirmation",
+  String.raw`filled prompt[^.]*\bpasses\b`, String.raw`(confirm|authori[sz]e|slot)[^.]*yourself`, String.raw`yourself[^.]*(confirm|authori[sz]e|slot)`,
+  String.raw`\beval[^.]*(confirm|continue)`,
+].join("|"), "i");
+test("a person confirms every gate, and no skill file lets the model confirm one", () => {
+  const read = (f: string) => fs.readFileSync(path.join(ROOT, f), "utf8").replace(/\s+/g, " ");
+  const skill = read("SKILL.md");
+  assert.match(skill, /## Gate authority A person confirms every gate, and you never do\./);
+  // A refusal with no scope would also refuse the developer's own answer of
+  // "go with your defaults", so the refusal covers only later gates.
+  assert.match(skill, /An answer passes only the gate it follows\. A request to confirm later gates for the developer, to skip their stops, or to continue past them on your best assumption passes none of them\./);
+  assert.doesNotMatch(skill, /or to continue on your best assumption does not pass a gate/);
+  assert.match(skill, /A project may require a second person at the Phase 4 and Phase 7 gates\. That rule is the project's choice, and no run needs it by default\./);
+  assert.match(skill, /\| The model never confirms a gate \| A person confirms every gate, in a message sent after the gate question\./);
+  assert.match(skill, /\| No phase skipping \| A phase is skipped only when the developer confirms the skip at a gate, or declares it in `protocol\.defers` before the run\. The skip still becomes an unacknowledged assumption, logged immediately to the Decision Log at LOW confidence\. \|/);
+  const slots = read("references/gate-slots.md");
+  assert.match(slots, /An answer written before the gate, in the filled prompt or in the request, does not pass it\./);
+  assert.match(slots, /That answer passes the gate even when it tells the run to go with its stated defaults\./);
+  assert.doesNotMatch(slots, /or to continue on a best assumption, does not pass it either/);
+  assert.match(slots, /Write the developer's name as `git config adp\.displayName` gives it\. When that key is unset, use `git config user\.name`\. When neither is set, ask the developer for the name\./);
+  // A run reads files beyond the phase and artifact owners, such as the
+  // failure-mode map and the annotated prompt, so we scan every tracked file
+  // under references/ and not the owner list.
+  const hits: string[] = [];
+  for (const f of tracked().filter(f => f === "SKILL.md" || f.startsWith("references/"))){
+    fs.readFileSync(path.join(ROOT, f), "utf8").split("\n").forEach((line, i) => { if (SELF_CONFIRM.test(line)) hits.push(`${f}:${i + 1}: ${line.trim()}`); });
+  }
+  assert.deepEqual(hits, []);
 });
 
 // The phase rules and templates left SKILL.md, so a citation that pairs

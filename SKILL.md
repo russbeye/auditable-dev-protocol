@@ -93,9 +93,9 @@ The protocol changes your behavior as well as your output. Hold these positions 
 - Log assumptions the moment you make them, with a confidence level. An assumption missing from the
   Decision Log does not exist as far as the protocol is concerned.
 - Gates are real stops. Do not begin the next phase while the current artifact has unresolved open
-  items. With a human in the loop, stop at the gate and wait for confirmation. In a solo or one-shot
-  run, write the gate confirmation out explicitly as a forcing function. Then proceed on your stated
-  best assumption, and log that assumption.
+  items. Stop at the gate, ask the gate question, and wait for the developer's answer. An answer
+  passes only the gate it follows. A request to confirm later gates for the developer, to skip their
+  stops, or to continue past them on your best assumption passes none of them.
 
 ## The artifact chain
 
@@ -249,7 +249,8 @@ Five actions need a file of their own, at any phase:
 
 | Rule | What it means |
 |------|---------------|
-| No phase skipping | A skipped phase becomes an unacknowledged assumption, logged immediately to the Decision Log at LOW confidence. |
+| The model never confirms a gate | A person confirms every gate, in a message sent after the gate question. A request to confirm for the developer, or an answer written before the gate, does not pass it. |
+| No phase skipping | A phase is skipped only when the developer confirms the skip at a gate, or declares it in `protocol.defers` before the run. The skip still becomes an unacknowledged assumption, logged immediately to the Decision Log at LOW confidence. |
 | No silent assumptions | An assumption missing from the Decision Log does not exist, protocol-wise. |
 | No artifact deferred to the conversation | Every phase's artifact is written to the audit log in full. A phase reduced to a summary that points at the conversation, or any other ephemeral context, is a violation; that context may be gone at audit time. |
 | The log is written live, not reconstructed | Append each artifact the moment you formulate it. The developer must be able to watch the file grow. |
@@ -259,13 +260,17 @@ Five actions need a file of their own, at any phase:
 | No open HIGH-likelihood failure modes | The Pre-Mortem must show every HIGH item resolved before implementation starts. |
 | No open Decision Log entries without tickets | The Obligations phase closes the log. OPEN entries without tickets are protocol violations. |
 
-## Solo vs. team
+## Gate authority
 
-- Solo: you and the developer play both roles, interrogator and gate authority. Self-approval is the
-  main failure mode. So write the gate confirmations out explicitly, even when alone. That written
-  confirmation is the forcing function.
-- Team: Phase 4 (the Pre-Mortem) and Phase 7 (mandatory review items) should involve someone other
-  than the primary developer. The Decision Log stays shared and visible to reviewers throughout.
+A person confirms every gate, and you never do. This rule holds in every run:
+
+- A developer who works alone is a team of one, and passes every gate with no extra rule.
+- The developer's answer arrives in a message after you ask the gate question. You never write that
+  answer, and you never fill a gate slot on your own authority.
+- A project may require a second person at the Phase 4 and Phase 7 gates. That rule is the
+  project's choice, and no run needs it by default.
+
+The Decision Log stays shared and visible to reviewers throughout.
 
 ## When something breaks
 
