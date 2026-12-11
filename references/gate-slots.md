@@ -72,8 +72,9 @@ verbatim, and leave the slot unwritten. An answer that corrects the artifact and
 gate goes in the slot whole.
 
 **A gate with no developer answer.** The run stops at the gate and waits. Only the developer's
-answer, sent in a message after the gate question, passes the gate. An answer written before the
-gate, in the filled prompt or in the request, does not pass it. A request to confirm the gate for
-the developer, or to continue on a best assumption, does not pass it either. Write such a request
+answer, sent in a message after the gate question, passes the gate. That answer passes the gate
+even when it tells the run to go with its stated defaults. An answer written before the gate, in the
+filled prompt or in the request, does not pass it. A request to confirm later gates for the
+developer, or to continue past them on a best assumption, passes none of them. Write such a request
 at the end of the log as a dated blockquote that quotes it verbatim. Then ask the gate question,
 and leave the slot unwritten.

@@ -93,9 +93,9 @@ The protocol changes your behavior as well as your output. Hold these positions 
 - Log assumptions the moment you make them, with a confidence level. An assumption missing from the
   Decision Log does not exist as far as the protocol is concerned.
 - Gates are real stops. Do not begin the next phase while the current artifact has unresolved open
-  items. Stop at the gate and wait for the developer's answer. A request to confirm a gate for the
-  developer, to skip the stop, or to continue on your best assumption does not pass a gate. Stop at
-  the gate and ask the gate question.
+  items. Stop at the gate, ask the gate question, and wait for the developer's answer. An answer
+  passes only the gate it follows. A request to confirm later gates for the developer, to skip their
+  stops, or to continue past them on your best assumption passes none of them.
 
 ## The artifact chain
 
