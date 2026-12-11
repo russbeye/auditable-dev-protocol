@@ -265,9 +265,16 @@ test("each phase rule and template sits in one file, and SKILL.md holds none of 
 // A person confirms every gate, and the model never does. A run that wrote its
 // own confirmation could pass every gate with nobody reading the artifacts. So
 // we fail any skill file that keeps a solo, one-shot, or forcing-function rule.
-// An eval driver passes gates the way a person does, with a message after each
-// gate question, so the skill text needs no rule for evals.
-const SELF_CONFIRM = /\bsolo\b|one-shot|forcing function|someone other than the primary developer|write the gate confirmation/i;
+// We also fail a line that lets a filled prompt pass a gate, tells the model to
+// confirm or fill a slot itself, or gives evals their own gate rule. An eval
+// driver passes gates the way a person does, with a message after each gate
+// question, so the skill text needs no rule for evals. Note: a word list
+// cannot catch every paraphrase, so review still reads new gate text.
+const SELF_CONFIRM = new RegExp([
+  String.raw`\bsolo\b`, "one-shot", "forcing function", "someone other than the primary developer", "write the gate confirmation",
+  String.raw`filled prompt[^.]*\bpasses\b`, String.raw`(confirm|authori[sz]e|slot)[^.]*yourself`, String.raw`yourself[^.]*(confirm|authori[sz]e|slot)`,
+  String.raw`\beval[^.]*(confirm|continue)`,
+].join("|"), "i");
 test("a person confirms every gate, and no skill file lets the model confirm one", () => {
   const read = (f: string) => fs.readFileSync(path.join(ROOT, f), "utf8").replace(/\s+/g, " ");
   const skill = read("SKILL.md");
