@@ -43,7 +43,7 @@ Each stop is a **gate**. Claude asks you one question and waits. You confirm, co
 
 Three habits make the record worth reading later:
 
-- **Every decision carries a confidence word**, HIGH, MEDIUM, or LOW, plus where the confidence comes from: Claude saw it in the code, inferred it from how the codebase usually works, or took your word for it. Those are different claims, and the log keeps them apart.
+- **Every decision carries a confidence word**, HIGH, MED, or LOW, plus where the confidence comes from: Claude saw it in the code, inferred it from how the codebase usually works, or took your word for it. Those are different claims, and the log keeps them apart.
 - **Every guess gets a watch.** A watch is a follow-up check with a question, a pass-or-fail condition, and a date. "The import job stays under 10 minutes on production data. Check on 2026-12-14." When the date comes, someone answers it, and the result goes in the log.
 - **The log is append-only.** A written record never changes. A correction is a new line that says what changed and why, so the history stays honest. A gate answer fills its gate's slot once, as the last line of its phase. The gate waited for that answer, so the slot completes the gate and corrects nothing.
 
@@ -64,6 +64,13 @@ You need Claude Code, `git`, and Node.js 22.18 or later.
 The skill is ready in the next Claude Code session you start. To update it, run `git -C ~/.claude/skills/auditable-dev-protocol pull`.
 
 The commands in this README use the user-level path. For a per-project install, run them from the project root and replace `~/.claude/skills/` with `.claude/skills/`. For example, `git -C .claude/skills/auditable-dev-protocol pull`.
+
+**Optional:** install the **ADP Base** output style, which makes Claude write its artifacts and gate questions in short, plain sentences. Claude Code does not load a style from a skill folder, so copy it, then set `"outputStyle": "ADP Base"` in `~/.claude/settings.json`. Run the copy again when an update changes the style.
+
+```bash
+mkdir -p ~/.claude/output-styles
+cp ~/.claude/skills/auditable-dev-protocol/output-styles/adp-base.md ~/.claude/output-styles/
+```
 
 **Optional:** install [prreview](https://github.com/russbeye/prreview), the sister skill that reviews a pull request and files the review beside the task. Mission control's Reviews screen shows what it writes.
 
@@ -143,13 +150,13 @@ An **unanchored** watch has a window tied to an event rather than a date, such a
 
 ### Ledger: is the confidence honest?
 
-The Ledger lists every decision on record across every ticket: its confidence, its status, the watch that covers it, and its age. Above the table, a chart answers one question: when Claude said HIGH, how often did the decision hold up? And MEDIUM? And LOW?
+The Ledger lists every decision on record across every ticket: its confidence, its status, the watch that covers it, and its age. Above the table, a chart answers one question: when Claude said HIGH, how often did the decision hold up? And MED? And LOW?
 
 **Why open it.** Confidence words mean nothing until they are checked against outcomes. The Ledger checks them. Over time it tells you how far to trust a HIGH, and where your team's guesses tend to go wrong.
 
 **How to use it:**
 
-- **Read the chart before a risky change.** If HIGH holds up 97% of the time and MEDIUM 84%, a MEDIUM call on a migration deserves a closer look before you run it.
+- **Read the chart before a risky change.** If HIGH holds up 97% of the time and MED 84%, a MED call on a migration deserves a closer look before you run it.
 - **Sort by status to find the open decisions.** Each open decision is a bet the team has not settled yet. One with no watch beside it is a bet that nobody plans to settle.
 - **Search before you decide again.** Search the decisions for the area you are about to change. A past decision that was ruled INVALIDATED is a mistake the team already paid for once.
 
@@ -185,6 +192,7 @@ The Ledger lists every decision on record across every ticket: its confidence, i
 - `scripts/adp-launch.mts` and `scripts/adp-server.mts`: the launcher and the localhost server behind mission control. `npm start` runs the launcher too.
 - `scripts/app.html` and `src/app/`: mission control itself, a React app.
 - `src/lib/`: the typed libraries the app, the validator, and the tests share.
+- `output-styles/adp-base.md`: the optional output style for a run.
 - `packs/`: the resume packs, one `.pack.md` per pack.
 
 ## Tests

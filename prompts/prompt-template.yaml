@@ -47,7 +47,7 @@ output:
     The shape the output must take. For json or yaml, name the keys. For code, name the files and functions.
 
 requirements:
-  - id: "R1"
+  - id: "R-01"
     statement: "A single condition that must hold for the task to count as done"
     verify: "How to confirm it: a command to run, a test name, or an observable behavior"
 

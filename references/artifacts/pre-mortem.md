@@ -4,7 +4,7 @@
 Assumed: this implementation failed in production. Most likely causes:
 | Failure mode | Likelihood | Impact | Developer response (rebuttal or mitigation) | Monitoring signal | Implemented at |
 |--------------|------------|--------|---------------------------------------------|-------------------|----------------|
-| ...          | H/M/L      | H/M/L  | ...                                         | [observable] — fires at [threshold] — distinguishes: [nearest benign look-alike], OR UNOBSERVABLE — [justification] | [path § "verbatim anchor" (line N, advisory)] / PENDING / — |
+| ...          | HIGH/MED/LOW | HIGH/MED/LOW | ...                                         | [observable] — fires at [threshold] — distinguishes: [nearest benign look-alike], OR UNOBSERVABLE — [justification] | [path § "verbatim anchor" (line N, advisory)] / PENDING / — |
 
 Monitoring signal: an observable a person can check with no tooling — a log line, a count, an error rate,
 a report channel — the threshold at which this failure mode counts as happening, and what

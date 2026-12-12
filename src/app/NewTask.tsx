@@ -383,7 +383,7 @@ function List({list, items, name, hint, noun, add, act}: {list: string; items: s
 // The four protocol switches and the nine artifacts by the names the board gives them.
 const SWITCH_LABELS: Record<string, string> = {apply: "Apply protocol", stake_single_recommendation: "Stake a recommendation",
   log_assumptions: "Log assumptions", flag_low_confidence: "Flag low confidence"};
-const ARTIFACT_LABELS: Record<string, string> = {premortem: "Pre-mortem", pr_summary: "PR summary"};
+const ARTIFACT_LABELS: Record<string, string> = {pre_mortem: "Pre-mortem", pr_summary: "PR summary"};
 const artifactLabel = (a: string) => ARTIFACT_LABELS[a] || (a[0].toUpperCase() + a.slice(1)).replace(/_/g, " ");
 
 /* The checklist's Required column names the checks a blank form fails, by
@@ -592,7 +592,7 @@ function NewTask({nt, onOpenTicket}: {nt: NewTaskState; onOpenTicket(tok: string
         boxShadow: "inset 0 -1px 0 var(--line-bright)", font: "500 10.5px/24px var(--font-mono)", letterSpacing: ".12em", textTransform: "uppercase", color: "var(--dim)"}}>
         <span>ID</span><span>Statement</span><span>Verify</span><span></span></div> : null}
       {doc.requirements.map((x, i) => <div key={i} style={row("56px minmax(0, 1fr) minmax(0, 1fr) 28px")}>
-        <Text path={`requirements.${i}.id`} v={x.id} ph="R1" aria={`Requirement ${i + 1} ID`} sm act={act}/>
+        <Text path={`requirements.${i}.id`} v={x.id} ph="R-01" aria={`Requirement ${i + 1} ID`} sm act={act}/>
         <Text path={`requirements.${i}.statement`} v={x.statement} ph="Statement" aria={`Requirement ${i + 1} statement`} prose sm act={act}/>
         <Text path={`requirements.${i}.verify`} v={x.verify} ph="How to verify" aria={`Requirement ${i + 1} verify`} prose sm act={act}/>
         <Del path={`requirements.${i}`} label={`Remove ${x.id || "requirement " + (i + 1)}`} act={act}/></div>)}

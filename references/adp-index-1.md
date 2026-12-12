@@ -225,6 +225,12 @@ error. That is the open-vocabulary principle: the index reports what the log say
 shell marks unknown tokens instead of normalizing them. `basis` is the one-line confidence
 basis or null; `created` is the entry's date or null.
 
+Additive since 2026-12-12: MED joins the known confidence vocabulary beside MEDIUM. The skill's
+templates now write MED, hyphenated basis kinds such as DIRECT-EVIDENCE, and the ticket header
+`Ticket id`. Every consumer reads those forms and the older ones this document shows, with no end
+date. Each token still passes through verbatim, so the index of a log already on record does not
+change. The `premortem` key and the names in `missing` belong to this contract and stay as they are.
+
 Additive since 2026-08-25: an optional `supersedes` key — a nonempty array of decision ids this
 entry replaces, harvested from a `Supersedes` field on the card and emitted only when that
 field names at least one real id. As an additive field it trails the core keys per the

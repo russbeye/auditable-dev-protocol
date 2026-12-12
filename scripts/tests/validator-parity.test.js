@@ -265,6 +265,22 @@ test("normalize never rewrites a present value", () => {
   assert.strictEqual(n.protocol.artifacts, "not-a-list");
 });
 
+// Prompts written before the keys followed their headings are still on disk,
+// and a rerun must not need a hand edit first.
+test("an old artifact key validates and exports as the current key, once", () => {
+  const doc = lib.parseYAML(fs.readFileSync(path.join(__dirname, "fixtures", "parity", "valid", "hand-written-linkless.yaml"), "utf8"));
+  assert.ok(doc.protocol.artifacts.includes("premortem") && doc.protocol.artifacts.includes("obligation_tickets"));
+  assert.deepStrictEqual(lib.validate(doc), []);
+  doc.protocol.artifacts.push("pre_mortem");
+  assert.deepStrictEqual(lib.normalize(doc).protocol.artifacts, lib.ARTIFACTS);
+  const y = lib.buildYaml(doc);
+  assert.strictEqual(y.match(/^    - pre_mortem$/gm).length, 1);
+  assert.doesNotMatch(y, /- (premortem|obligation_tickets)$/m);
+  // A name every object inherits is no artifact, so it must not resolve to one.
+  doc.protocol.artifacts = ["constructor", 7];
+  assert.deepStrictEqual(lib.validate(doc).map(e => e[1]), ["unknown artifact: constructor", "unknown artifact: 7"]);
+});
+
 test("a present protocol block without apply still fails on protocol.apply", () => {
   const keys = sortedKeys(lib.validate({schema_version: "1.0", protocol: {}}));
   assert.ok(keys.includes("protocol.apply"));

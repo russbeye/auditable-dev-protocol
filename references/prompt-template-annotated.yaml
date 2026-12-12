@@ -68,7 +68,7 @@ output:
 # Required. Each requirement is one condition plus how to confirm it.
 # "Done" is observable behavior, not "tests pass". Repeatable; at least one.
 requirements:
-  - id: "R1"   # required within an item
+  - id: "R-01"   # required within an item
     statement: "A malformed email returns 422 and is not persisted"   # required within an item
     verify: "Integration test posts a bad address and asserts 422 plus no new row"   # required within an item
 
@@ -85,12 +85,12 @@ protocol:
     #   problem_statement
     #   knowledge_gap
     #   recommendation_brief
-    #   premortem
+    #   pre_mortem
     #   decision_log
     #   test_adversary
     #   pr_summary
     #   deployment_risk
-    #   obligation_tickets
+    #   obligation_ticket_list
   # Optional, repeatable. Phases this run defers, declared up front rather
   # than skipped mid-run. A deferral never cancels a phase: each one opens a
   # LOW-confidence Decision Log entry and an obligation ticket at the start

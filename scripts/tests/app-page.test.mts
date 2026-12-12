@@ -343,10 +343,16 @@ const PACK_LIFT: [string, string][] = [
     "because a run appends each entry at the end of the log. Fix every other kind"],
   ["{{advisory_counts.ad_hoc_excess}} {{#advisories}}", "{{advisory_counts.ad_hoc_excess}} {{advisory_counts.dl_placement}} {{#advisories}}"]
 ];
+/* Two more packs print the spelling of the levels and the basis kinds, and
+   the baseline froze the older one. */
+const PACK_LIFTS: Record<string, [string, string][]> = {
+  "ledger-integrity": PACK_LIFT,
+  "evidence-mix": [["ON DEVELOPER ASSERTION", "ON DEVELOPER-ASSERTION"], ["ON INFERENCE FROM CONVENTION", "ON INFERENCE-FROM-CONVENTION"]],
+  "bootstrap-project": [["(HIGH, MEDIUM, or LOW, fully qualified)", "(HIGH, MED, or LOW)"]]
+};
 function repacked(main: Region, pack: string): Region {
-  if (pack !== "ledger-integrity") return main;
   const text = main.text.slice();
-  for (const [was, now] of PACK_LIFT){
+  for (const [was, now] of PACK_LIFTS[pack] ?? []){
     const i = text.findIndex(x => x.includes(was));
     assert.ok(i >= 0, "the baseline pack lacks " + was);
     text[i] = text[i].replace(was, now);
@@ -3910,7 +3916,7 @@ const NT_RUNS: [string, string | null][] = [["new task", "New task"], ["clear", 
   ["log assumptions", "Log assumptions"], ["flag low confidence", "Flag low confidence"], ["artifacts · which to produce", "Artifacts to produce"],
   ["problem_statement", "Problem statement"], ["knowledge_gap", "Knowledge gap"], ["recommendation_brief", "Recommendation brief"],
   ["premortem", "Pre-mortem"], ["decision_log", "Decision log"], ["test_adversary", "Test adversary"], ["pr_summary", "PR summary"],
-  ["deployment_risk", "Deployment risk"], ["obligation_tickets", "Obligation tickets"],
+  ["deployment_risk", "Deployment risk"], ["obligation_tickets", "Obligation ticket list"],
   ["defers · phases this task defers, with a reason each", "+ Defer a phase, with a reason"], ["+ add deferral", null], ["export", null],
   ["⚠ 7 protocol checks unmet", "7 to go"], ["task.id", "Task ID"], ["— required", null], ["task.title", "Title"], ["— required", null],
   ["task.author", "Author"], ["— required", null], ["prompt", "Prompt"], ["— required", null], ["output.format", "Output format"], ["— required", null],
@@ -4215,12 +4221,12 @@ test("a switch or chip toggles in place and keeps the keyboard", async () => {
   same(ntSwitch("apply"), sw, "the switch was rebuilt");
   assert.equal(sw.checked, false);
   assert.match(await preview(), /apply: false/);
-  const chip = ntChip("premortem");
+  const chip = ntChip("pre_mortem");
   chip.focus();
   await click(chip);
   same(document.activeElement, chip, "the chip lost focus");
   assert.equal(chip.checked, true);
-  assert.match(await preview(), /- premortem\n/);
+  assert.match(await preview(), /- pre_mortem\n/);
 });
 
 test("a select drops its placeholder color on a pick and takes it back on a clear", async () => {
@@ -4586,6 +4592,14 @@ test("imported artifacts take the chip row's order with each name once", async (
   assert.deepEqual(ticked(), ["decision_log", "test_adversary"]);
   assert.match(await preview(), /  artifacts:\n    - decision_log\n    - test_adversary\n/);
   await sameOnBoth(text);
+});
+
+test("a prompt with the old artifact keys imports with no issue and ticks the current chips", async () => {
+  const ctx = await bootPrompt(GOLDEN.replace("    - decision_log\n    - test_adversary", "    - premortem\n    - decision_log\n    - obligation_tickets"));
+  await startFrom(ctx);
+  assert.match(startOps, /all recognized fields/);
+  assert.deepEqual(ticked(), ["pre_mortem", "decision_log", "obligation_ticket_list"]);
+  assert.match(await preview(), /  artifacts:\n    - pre_mortem\n    - decision_log\n    - obligation_ticket_list\n/);
 });
 
 test("an imported deferral with no reason exports the blank, and both builders write the same bytes", async () => {

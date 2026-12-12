@@ -161,8 +161,8 @@ function harvestDecisions(secs: readonly P.Section[]): I.Decision[]{
   return decisions;
 }
 
-/* Watches harvest from every table whose header opens with "Ticket ID",
-   wherever the table sits. Columns resolve by header name, so a foreign
+/* Watches harvest from every table whose header opens with "Ticket id", in
+   any letter case, wherever the table sits. Columns resolve by header name, so a foreign
    corpus can reorder them. The due date is the first real calendar date in
    the window text. A window with no date stays unanchored, because a
    guessed date on a watchboard is worse than a flagged one. Alongside the
