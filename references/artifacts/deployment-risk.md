@@ -10,7 +10,7 @@
 - [ ] [specific, observable condition] → rollback
 **Staged rollout:** [YES / NO — if NO, justify]
 
-Decision Log ref: the Decision Log entry holding the assumption. The signal and threshold in the row come from
-that entry's Monitoring signal, authored at the Pre-Mortem or on the entry itself — this table
-consumes signals, it does not invent them.
+Decision Log ref: the Decision Log entry holding the assumption. The signal and threshold in the
+row come from that entry's Monitoring signal, authored at the Pre-Mortem or on the entry itself —
+this table consumes signals, it does not invent them.
 ```

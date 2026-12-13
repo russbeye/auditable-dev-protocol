@@ -65,12 +65,19 @@ The skill is ready in the next Claude Code session you start. To update it, run 
 
 The commands in this README use the user-level path. For a per-project install, run them from the project root and replace `~/.claude/skills/` with `.claude/skills/`. For example, `git -C .claude/skills/auditable-dev-protocol pull`.
 
-**Optional:** install the **ADP Base** output style, which makes Claude write its artifacts and gate questions in short, plain sentences. Claude Code does not load a style from a skill folder, so copy it, then set `"outputStyle": "ADP Base"` in `~/.claude/settings.json`. Run the copy again when an update changes the style.
+**Optional:** install the **ADP Base** output style, which makes Claude write its artifacts and gate questions in short, plain sentences. The style applies to every reply in a session, also outside a protocol run. Claude Code does not load a style from a skill folder, so copy it first:
 
 ```bash
 mkdir -p ~/.claude/output-styles
 cp ~/.claude/skills/auditable-dev-protocol/output-styles/adp-base.md ~/.claude/output-styles/
 ```
+
+Then set `"outputStyle": "ADP Base"` in one settings file:
+
+- **For one project only:** `.claude/settings.local.json` inside that project.
+- **For every project:** `~/.claude/settings.json`. Every Claude Code session then uses the style, unless a project's own settings name another one.
+
+Start a new session to load the style. Run the copy again when an update changes it.
 
 **Optional:** install [prreview](https://github.com/russbeye/prreview), the sister skill that reviews a pull request and files the review beside the task. Mission control's Reviews screen shows what it writes.
 
