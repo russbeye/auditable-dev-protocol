@@ -665,6 +665,7 @@ test("the app's reviews and Ledger screens show what the vanilla reviews, calibr
      that flags each tier under ten decisions. Every count line stays.
    - The status filters split into word and count, in the Ledger board's
      order. Confidence is a select whose options read "High · 4".
+   - The middle tier reads MED, as the templates write the level.
    - The Entry column holds the ticket and the entry, so the old ticket
      column goes, and the status word is a chip in capitals. */
 function reledgered(cal: Region, led: Region): Region {
@@ -676,7 +677,7 @@ function reledgered(cal: Region, led: Region): Region {
   const tiers: string[] = [], small: string[] = [];
   let i = 11;
   for (; !/^validated$/.test(c[i]); ){
-    const tier = c[i++], runs: string[] = [];
+    const tier = c[i++].replace(/^MEDIUM$/, "MED"), runs: string[] = [];
     while (!/ruled validated$|^none ruled yet$/.test(c[i])) runs.push(c[i++]);
     const share = c[i++], m = share.match(/^(\d+) of (\d+) ruled validated$/);
     tiers.push(tier, m ? Math.round(Number(m[1]) / Number(m[2]) * 100) + "%" : "—", ...runs, share);
@@ -691,7 +692,7 @@ function reledgered(cal: Region, led: Region): Region {
   i++;
   while (/^(all|high|medium|low|other) \d+$/.test(l[i])){ const [k, n] = l[i++].split(" "); conf[k] = n; }
   const filters = ["all", "open", "validated", "invalidated", "unknown", "other"].filter(k => status[k]).flatMap(k => [k.toUpperCase(), status[k]]);
-  const options = ["All", ...["high", "medium", "low", "other"].filter(k => conf[k] && k !== "all").map(k => k[0].toUpperCase() + k.slice(1) + " · " + conf[k])];
+  const options = ["All", ...["high", "medium", "low", "other"].filter(k => conf[k] && k !== "all").map(k => (k === "medium" ? "Med" : k[0].toUpperCase() + k.slice(1)) + " · " + conf[k])];
   const HEAD: Record<string, string> = {entry: "Entry", decision: "Decision", conf: "Conf", status: "Status", watch: "Watch", age: "Age"};
   assert.equal(l[i++], "ticket");
   const heads: string[] = [];
@@ -709,7 +710,7 @@ function reledgered(cal: Region, led: Region): Region {
   return {text: ["Ledger", `${c[6]} decisions across ${c[2]} tickets, settled rulings included`,
     "Does stated confidence predict outcomes?", "Share of ruled decisions that held", ...tiers, ...legend,
     "Bars are each tier’s own total" + small.join(""), ...filters, "Confidence", ...options, ...heads, ...coded(rows)],
-    attrs: ["aria-label=Calibration", ...cal.attrs, "aria-label=Search decisions", "placeholder=Search decisions", "aria-label=Status", ...led.attrs]};
+    attrs: ["aria-label=Calibration", ...cal.attrs.map(a => a.replace(" at MEDIUM ", " at MED ")), "aria-label=Search decisions", "placeholder=Search decisions", "aria-label=Status", ...led.attrs]};
 }
 
 // ---- the fixture the vanilla page tests use ----
@@ -2572,6 +2573,22 @@ test("calibration counts a ruled entry by its ruling, never its card", async () 
   assert.match(scr, /1 validated/);
   assert.match(scr, /1 of 1 ruled validated/);
   assert.equal($$('#scrCalib [data-calk="open"]').length, 0);
+});
+
+// The README and the templates name the middle tier MED, so every label
+// that names the tier says it too, for a log in either spelling.
+test("the middle confidence tier reads MED on the chart, in its legend, and in the ledger filter", async () => {
+  await boot({fetch: oneLog(["# Audit Log — CC3 gamma", "", "## Decision Log", "",
+    "### [DL-001] Current spelling", "- **Decision:** a", "- **Confidence:** MED", "- **Status:** OPEN", "",
+    "### [DL-002] Older spelling", "- **Decision:** b", "- **Confidence:** MEDIUM", "- **Status:** OPEN", ""].join("\n"))});
+  await calTab();
+  assert.deepEqual($$("#scrCalib .adp-cal__tier").map(x => x.textContent), ["HIGH", "MED", "LOW"]);
+  assert.match($("#scrCalib .adp-cal__legend").textContent!, / · MED has only 2 decisions$/);
+  const seg = $('#scrCalib [data-calc="medium"]');
+  assert.match(seg.getAttribute("aria-label")!, /^2 open at MED —/);
+  await click(seg);
+  assert.equal(confSel().selectedOptions[0].textContent, "Med · 2");
+  assert.deepEqual(lgRows().map(r => r.getAttribute("data-dl")).sort(), ["DL-001", "DL-002"]);
 });
 
 // A phase that holds several citing sections shows one chip with their

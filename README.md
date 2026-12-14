@@ -163,7 +163,7 @@ The Ledger lists every decision on record across every ticket: its confidence, i
 
 **How to use it:**
 
-- **Read the chart before a risky change.** If HIGH holds up 97% of the time and MED 84%, a MED call on a migration deserves a closer look before you run it.
+- **Read the chart before a risky change.** If HIGH holds up 97% of the time and MED 83%, a MED call on a migration deserves a closer look before you run it.
 - **Sort by status to find the open decisions.** Each open decision is a bet the team has not settled yet. One with no watch beside it is a bet that nobody plans to settle.
 - **Search before you decide again.** Search the decisions for the area you are about to change. A past decision that was ruled INVALIDATED is a mistake the team already paid for once.
 
