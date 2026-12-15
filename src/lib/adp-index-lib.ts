@@ -19,11 +19,12 @@ const CANONICAL_ARTIFACTS = [
   "Deployment Risk",
   "Obligation Tickets"
 ];
-/* Known tokens exist for chit rendering only, one form per meaning; MED in
-   a legacy log is an unknown token, rendered marked, never normalized.
+/* Known tokens exist for chit rendering only. Logs on record spell the
+   middle level MEDIUM and the current template spells it MED, so we know
+   both and normalize neither.
    IDX-023: an unknown token is data, never a validity error, so
    validateIndex must not consult these. */
-const CONFIDENCE_TOKENS = ["HIGH", "MEDIUM", "LOW"];
+const CONFIDENCE_TOKENS = ["HIGH", "MED", "MEDIUM", "LOW"];
 const STATUS_TOKENS = ["OPEN", "VALIDATED", "INVALIDATED", "UNKNOWN"];
 // A closing watch has no OPEN: the ticket either validated, invalidated, or
 // ended with its signal never wired. Same rendering-only role as the two

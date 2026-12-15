@@ -146,6 +146,9 @@ test("open entries age oldest first, undated last and named, each with its cover
 
 test("packBasisKind classifies a basis by its leading phrase", () => {
   assert.equal(S.packBasisKind("DIRECT EVIDENCE — the suite pins it"), "direct");
+  assert.equal(S.packBasisKind("DIRECT-EVIDENCE — the suite pins it"), "direct");
+  assert.equal(S.packBasisKind("INFERENCE-FROM-CONVENTION — the suite pins it"), "inference");
+  assert.equal(S.packBasisKind("DEVELOPER-ASSERTION — the suite pins it"), "assertion");
   assert.equal(S.packBasisKind("Direct evidence for the markup; inference for the rest"), "direct");
   assert.equal(S.packBasisKind("INFERENCE FROM CONVENTION — one prior stage"), "inference");
   assert.equal(S.packBasisKind("DEVELOPER ASSERTION — rbeye said so"), "assertion");
@@ -344,6 +347,29 @@ test("a recorded ruling settles a card before the gap list sees it", () => {
   const ctx = S.packContext(one, null, "2026-11-20");
   assert.deepEqual(ctx.instrumentation_gaps.map(g => g.id), ["DL-001"]);
   assert.deepEqual(ctx.gap_counts, {missing: 1, unobservable: 0, dangling: 0, total: 1, open: 1});
+});
+
+// A log on the current templates and a log on the older ones hold the same
+// facts, so every reader has to file them the same way.
+test("a log in the current spellings reads the same as one in the older spellings", () => {
+  const B = require("../../src/lib/adp-index-builder-lib.ts");
+  const D = require("../../src/lib/adp-derive-lib.ts");
+  const read = (level, bases, ticketId) => {
+    const card = (n, basis) => [`### [DL-00${n}] entry ${n}`, "- **Decision:** x", `- **Confidence:** ${level}`,
+      `- **Confidence basis:** ${basis} — why`, "- **Status:** OPEN", ""];
+    const log = ["# T", "", "## Decision Log", "", ...bases.flatMap((b, i) => card(i + 1, b)), "## Obligation Ticket List", "",
+      `| ${ticketId} | Decision Log ref | Assumption to validate | Priority | Exit condition | Observation window |`,
+      "|---|---|---|---|---|---|", `| OT-NEW1-1 | DL-001 | it holds | ${level} | done → VALIDATED | 2026-12-01 |`, ""].join("\n");
+    const one = B.buildIndex([{path: "20260901-NEW1-names/audit-log.md", text: log}], {project: "p", generated: "2026-11-20", source: "snapshot"});
+    const ctx = S.packContext(one, null, "2026-11-20");
+    return {counts: ctx.basis_counts, watches: one.tickets[0].watches.map(w => [w.wid, w.due]),
+      buckets: D.calibrationModel(one.tickets, "2026-11-20").buckets.map(b => [b.kind, b.total])};
+  };
+  const now = read("MED", ["DIRECT-EVIDENCE", "INFERENCE-FROM-CONVENTION", "DEVELOPER-ASSERTION"], "Ticket id");
+  assert.deepEqual(now.counts, {direct: 1, inference: 1, assertion: 1, other: 0, none: 0});
+  assert.deepEqual(now.watches, [["OT-NEW1-1", "2026-12-01"]]);
+  assert.deepEqual(now.buckets, [["high", 0], ["medium", 3], ["low", 0]]);
+  assert.deepEqual(now, read("MEDIUM", ["DIRECT EVIDENCE", "INFERENCE FROM CONVENTION", "DEVELOPER ASSERTION"], "Ticket ID"));
 });
 
 test("the pre-mortem lists split by the anchor cell, each row reaching the list its cell names", () => {

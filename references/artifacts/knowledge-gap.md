@@ -1,7 +1,7 @@
 **Output: Knowledge Gap Document**
 ```
 ## Knowledge Gap Document
-| Known | Inferred (flagged) | Cannot Determine |
+| KNOWN | INFERRED (flagged) | CANNOT-DETERMINE |
 |-------|--------------------|------------------|
 | ...   | ...                | ...              |
 

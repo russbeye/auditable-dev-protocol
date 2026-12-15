@@ -262,6 +262,36 @@ test("each phase rule and template sits in one file, and SKILL.md holds none of 
   assert.deepEqual(copied, []);
 });
 
+// Every level, value token, field label, and artifact key has one spelling in
+// the text a run copies from. Two spellings in the templates would put both
+// into new logs. The frozen index contract keeps the old spellings, because it
+// documents logs that already hold them. We build no pattern from parts here,
+// since the scan reads the skill text and never this file.
+const OLD_SPELLING = new RegExp([
+  String.raw`\bMEDIUM\b`, String.raw`\bMedium (and|or) low\b`, String.raw`\bH\s*/\s*M\s*/\s*L\b`, String.raw`\bUNVALIDATED\b`,
+  "DIRECT EVIDENCE", "INFERENCE FROM CONVENTION", "DEVELOPER ASSERTION", "ACCEPTED UNKNOWN", "[Cc]annot Determine", "CANNOT DETERMINE",
+  String.raw`\bTicket ID\b`, String.raw`\bpremortem\b`, String.raw`\bobligation_tickets\b`, String.raw`\bdl_ref\b`,
+].join("|"));
+const FROZEN_CONTRACT = "references/adp-index-1.md";
+test("the skill text spells each level, value token, field label, and artifact key one way", () => {
+  const under = (dir: string) => fs.readdirSync(path.join(ROOT, dir), {recursive: true, withFileTypes: true})
+    .filter(e => e.isFile()).map(e => path.relative(ROOT, path.join(e.parentPath, e.name)).split(path.sep).join("/"));
+  const files = ["SKILL.md", "README.md", "evals/evals.json", ...["references", "prompts", "packs", "output-styles"].flatMap(under)];
+  assert.ok(files.includes(FROZEN_CONTRACT) && files.includes("output-styles/adp-base.md"), "the scan misses a file it must know");
+  const hits: string[] = [];
+  for (const f of files.filter(f => f !== FROZEN_CONTRACT)){
+    fs.readFileSync(path.join(ROOT, f), "utf8").split("\n").forEach((line, i) => { if (OLD_SPELLING.test(line)) hits.push(`${f}:${i + 1}: ${line.trim()}`); });
+  }
+  assert.deepEqual(hits, []);
+  const read = (f: string) => fs.readFileSync(path.join(ROOT, f), "utf8");
+  assert.match(read("references/artifacts/decision-log.md"), /\*\*Confidence:\*\* HIGH \/ MED \/ LOW\n- \*\*Confidence basis:\*\* DIRECT-EVIDENCE \/ INFERENCE-FROM-CONVENTION \/ DEVELOPER-ASSERTION —/);
+  assert.match(read("references/artifacts/obligation-ticket-list.md"), /^\| Ticket id \| Decision Log ref \|/m);
+  assert.match(read("references/artifacts/knowledge-gap.md"), /^\| KNOWN \| INFERRED \(flagged\) \| CANNOT-DETERMINE \|$/m);
+  assert.match(read("references/artifacts/pre-mortem.md"), /\| HIGH\/MED\/LOW \| HIGH\/MED\/LOW \|/);
+  assert.match(read("references/phases/phase-9-obligations.md"), /every OPEN or UNKNOWN Decision Log entry/);
+  for (const key of ["pre_mortem", "obligation_ticket_list"]) assert.match(read("references/prompt-template-annotated.yaml"), new RegExp(`#   ${key}$`, "m"));
+});
+
 // A person confirms every gate, and the model never does. A run that wrote its
 // own confirmation could pass every gate with nobody reading the artifacts. So
 // we fail any skill file that keeps a solo, one-shot, or forcing-function rule.

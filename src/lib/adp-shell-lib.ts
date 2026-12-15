@@ -338,15 +338,16 @@ function packReadsTicket(tpl: string): boolean{
    not gets the lists a clean sweep would give. */
 // A confidence basis is classified by its leading phrase, because the
 // field is one line that names its kind first and its evidence after a
-// dash. A mixed basis ("DIRECT EVIDENCE for X; inference for Y") takes
+// dash. A mixed basis ("DIRECT-EVIDENCE for X; inference for Y") takes
 // the kind it leads with. No basis at all is its own kind, since the
-// field postdates many entries on record.
+// field postdates many entries on record. Older logs write a space between
+// the words of a kind where the template writes a hyphen, so we read both.
 function packBasisKind(basis: string | null | undefined): PackBasisKind{
   const s = String(basis || "").trim().toUpperCase();
   if (!s) return "none";
-  if (s.startsWith("DIRECT EVIDENCE")) return "direct";
+  if (/^DIRECT[ -]EVIDENCE/.test(s)) return "direct";
   if (s.startsWith("INFERENCE")) return "inference";
-  if (s.startsWith("DEVELOPER ASSERTION")) return "assertion";
+  if (/^DEVELOPER[ -]ASSERTION/.test(s)) return "assertion";
   return "other";
 }
 
@@ -701,7 +702,7 @@ function unknownValues(obj: unknown): string[]{
   const proto: Record<string, unknown> = isMap(doc.protocol) ? doc.protocol : {};
   const artifacts: string[] = Array.isArray(proto.artifacts) ? proto.artifacts : [];
   artifacts.forEach(a => {
-    if (!PL.ARTIFACTS.includes(a)) issues.push(`protocol.artifacts "${String(a)}" is not an artifact; cleared`);
+    if (!PL.ARTIFACTS.includes(PL.currentArtifact(a))) issues.push(`protocol.artifacts "${String(a)}" is not an artifact; cleared`);
   });
   const blankSwitches = PL.blankDocument().protocol;
   NT_SWITCHES.forEach(([k]) => {

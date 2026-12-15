@@ -343,10 +343,16 @@ const PACK_LIFT: [string, string][] = [
     "because a run appends each entry at the end of the log. Fix every other kind"],
   ["{{advisory_counts.ad_hoc_excess}} {{#advisories}}", "{{advisory_counts.ad_hoc_excess}} {{advisory_counts.dl_placement}} {{#advisories}}"]
 ];
+/* Two more packs print the spelling of the levels and the basis kinds, and
+   the baseline froze the older one. */
+const PACK_LIFTS: Record<string, [string, string][]> = {
+  "ledger-integrity": PACK_LIFT,
+  "evidence-mix": [["ON DEVELOPER ASSERTION", "ON DEVELOPER-ASSERTION"], ["ON INFERENCE FROM CONVENTION", "ON INFERENCE-FROM-CONVENTION"]],
+  "bootstrap-project": [["(HIGH, MEDIUM, or LOW, fully qualified)", "(HIGH, MED, or LOW)"]]
+};
 function repacked(main: Region, pack: string): Region {
-  if (pack !== "ledger-integrity") return main;
   const text = main.text.slice();
-  for (const [was, now] of PACK_LIFT){
+  for (const [was, now] of PACK_LIFTS[pack] ?? []){
     const i = text.findIndex(x => x.includes(was));
     assert.ok(i >= 0, "the baseline pack lacks " + was);
     text[i] = text[i].replace(was, now);
@@ -659,6 +665,7 @@ test("the app's reviews and Ledger screens show what the vanilla reviews, calibr
      that flags each tier under ten decisions. Every count line stays.
    - The status filters split into word and count, in the Ledger board's
      order. Confidence is a select whose options read "High · 4".
+   - The middle tier reads MED, as the templates write the level.
    - The Entry column holds the ticket and the entry, so the old ticket
      column goes, and the status word is a chip in capitals. */
 function reledgered(cal: Region, led: Region): Region {
@@ -670,7 +677,7 @@ function reledgered(cal: Region, led: Region): Region {
   const tiers: string[] = [], small: string[] = [];
   let i = 11;
   for (; !/^validated$/.test(c[i]); ){
-    const tier = c[i++], runs: string[] = [];
+    const tier = c[i++].replace(/^MEDIUM$/, "MED"), runs: string[] = [];
     while (!/ruled validated$|^none ruled yet$/.test(c[i])) runs.push(c[i++]);
     const share = c[i++], m = share.match(/^(\d+) of (\d+) ruled validated$/);
     tiers.push(tier, m ? Math.round(Number(m[1]) / Number(m[2]) * 100) + "%" : "—", ...runs, share);
@@ -685,7 +692,7 @@ function reledgered(cal: Region, led: Region): Region {
   i++;
   while (/^(all|high|medium|low|other) \d+$/.test(l[i])){ const [k, n] = l[i++].split(" "); conf[k] = n; }
   const filters = ["all", "open", "validated", "invalidated", "unknown", "other"].filter(k => status[k]).flatMap(k => [k.toUpperCase(), status[k]]);
-  const options = ["All", ...["high", "medium", "low", "other"].filter(k => conf[k] && k !== "all").map(k => k[0].toUpperCase() + k.slice(1) + " · " + conf[k])];
+  const options = ["All", ...["high", "medium", "low", "other"].filter(k => conf[k] && k !== "all").map(k => (k === "medium" ? "Med" : k[0].toUpperCase() + k.slice(1)) + " · " + conf[k])];
   const HEAD: Record<string, string> = {entry: "Entry", decision: "Decision", conf: "Conf", status: "Status", watch: "Watch", age: "Age"};
   assert.equal(l[i++], "ticket");
   const heads: string[] = [];
@@ -703,7 +710,7 @@ function reledgered(cal: Region, led: Region): Region {
   return {text: ["Ledger", `${c[6]} decisions across ${c[2]} tickets, settled rulings included`,
     "Does stated confidence predict outcomes?", "Share of ruled decisions that held", ...tiers, ...legend,
     "Bars are each tier’s own total" + small.join(""), ...filters, "Confidence", ...options, ...heads, ...coded(rows)],
-    attrs: ["aria-label=Calibration", ...cal.attrs, "aria-label=Search decisions", "placeholder=Search decisions", "aria-label=Status", ...led.attrs]};
+    attrs: ["aria-label=Calibration", ...cal.attrs.map(a => a.replace(" at MEDIUM ", " at MED ")), "aria-label=Search decisions", "placeholder=Search decisions", "aria-label=Status", ...led.attrs]};
 }
 
 // ---- the fixture the vanilla page tests use ----
@@ -2568,6 +2575,22 @@ test("calibration counts a ruled entry by its ruling, never its card", async () 
   assert.equal($$('#scrCalib [data-calk="open"]').length, 0);
 });
 
+// The README and the templates name the middle tier MED, so every label
+// that names the tier says it too, for a log in either spelling.
+test("the middle confidence tier reads MED on the chart, in its legend, and in the ledger filter", async () => {
+  await boot({fetch: oneLog(["# Audit Log — CC3 gamma", "", "## Decision Log", "",
+    "### [DL-001] Current spelling", "- **Decision:** a", "- **Confidence:** MED", "- **Status:** OPEN", "",
+    "### [DL-002] Older spelling", "- **Decision:** b", "- **Confidence:** MEDIUM", "- **Status:** OPEN", ""].join("\n"))});
+  await calTab();
+  assert.deepEqual($$("#scrCalib .adp-cal__tier").map(x => x.textContent), ["HIGH", "MED", "LOW"]);
+  assert.match($("#scrCalib .adp-cal__legend").textContent!, / · MED has only 2 decisions$/);
+  const seg = $('#scrCalib [data-calc="medium"]');
+  assert.match(seg.getAttribute("aria-label")!, /^2 open at MED —/);
+  await click(seg);
+  assert.equal(confSel().selectedOptions[0].textContent, "Med · 2");
+  assert.deepEqual(lgRows().map(r => r.getAttribute("data-dl")).sort(), ["DL-001", "DL-002"]);
+});
+
 // A phase that holds several citing sections shows one chip with their
 // count. The chip opens a menu that jumps to each of them.
 test("an entry cited by two sections of one phase shows one chip for that phase, whose menu jumps to each", async () => {
@@ -3910,7 +3933,7 @@ const NT_RUNS: [string, string | null][] = [["new task", "New task"], ["clear", 
   ["log assumptions", "Log assumptions"], ["flag low confidence", "Flag low confidence"], ["artifacts · which to produce", "Artifacts to produce"],
   ["problem_statement", "Problem statement"], ["knowledge_gap", "Knowledge gap"], ["recommendation_brief", "Recommendation brief"],
   ["premortem", "Pre-mortem"], ["decision_log", "Decision log"], ["test_adversary", "Test adversary"], ["pr_summary", "PR summary"],
-  ["deployment_risk", "Deployment risk"], ["obligation_tickets", "Obligation tickets"],
+  ["deployment_risk", "Deployment risk"], ["obligation_tickets", "Obligation ticket list"],
   ["defers · phases this task defers, with a reason each", "+ Defer a phase, with a reason"], ["+ add deferral", null], ["export", null],
   ["⚠ 7 protocol checks unmet", "7 to go"], ["task.id", "Task ID"], ["— required", null], ["task.title", "Title"], ["— required", null],
   ["task.author", "Author"], ["— required", null], ["prompt", "Prompt"], ["— required", null], ["output.format", "Output format"], ["— required", null],
@@ -4215,12 +4238,12 @@ test("a switch or chip toggles in place and keeps the keyboard", async () => {
   same(ntSwitch("apply"), sw, "the switch was rebuilt");
   assert.equal(sw.checked, false);
   assert.match(await preview(), /apply: false/);
-  const chip = ntChip("premortem");
+  const chip = ntChip("pre_mortem");
   chip.focus();
   await click(chip);
   same(document.activeElement, chip, "the chip lost focus");
   assert.equal(chip.checked, true);
-  assert.match(await preview(), /- premortem\n/);
+  assert.match(await preview(), /- pre_mortem\n/);
 });
 
 test("a select drops its placeholder color on a pick and takes it back on a clear", async () => {
@@ -4586,6 +4609,14 @@ test("imported artifacts take the chip row's order with each name once", async (
   assert.deepEqual(ticked(), ["decision_log", "test_adversary"]);
   assert.match(await preview(), /  artifacts:\n    - decision_log\n    - test_adversary\n/);
   await sameOnBoth(text);
+});
+
+test("a prompt with the old artifact keys imports with no issue and ticks the current chips", async () => {
+  const ctx = await bootPrompt(GOLDEN.replace("    - decision_log\n    - test_adversary", "    - premortem\n    - decision_log\n    - obligation_tickets"));
+  await startFrom(ctx);
+  assert.match(startOps, /all recognized fields/);
+  assert.deepEqual(ticked(), ["pre_mortem", "decision_log", "obligation_ticket_list"]);
+  assert.match(await preview(), /  artifacts:\n    - pre_mortem\n    - decision_log\n    - obligation_ticket_list\n/);
 });
 
 test("an imported deferral with no reason exports the blank, and both builders write the same bytes", async () => {

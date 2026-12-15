@@ -2,11 +2,11 @@
 corpus: {{index.project}} · {{ticket_count}} tickets · open decisions by confidence basis
 direct evidence {{basis_counts.direct}} · inference from convention {{basis_counts.inference}} · developer assertion {{basis_counts.assertion}} · other {{basis_counts.other}} · no basis stated {{basis_counts.none}}
 
-ON DEVELOPER ASSERTION
+ON DEVELOPER-ASSERTION
 {{#basis_assertion}}- {{tid}} {{id}} [{{confidence}}] {{title}}
 {{/basis_assertion}}{{^basis_assertion}}- none
 {{/basis_assertion}}
-ON INFERENCE FROM CONVENTION
+ON INFERENCE-FROM-CONVENTION
 {{#basis_inference}}- {{tid}} {{id}} [{{confidence}}] {{title}}
 {{/basis_inference}}{{^basis_inference}}- none
 {{/basis_inference}}

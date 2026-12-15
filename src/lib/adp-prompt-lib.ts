@@ -3,7 +3,13 @@
    constants, import reporting, and folded scalars. Node runs this module as
    it stands, which lets validate-prompt.mts check a prompt before npm ci. */
 
-const ARTIFACTS = ["problem_statement","knowledge_gap","recommendation_brief","premortem","decision_log","test_adversary","pr_summary","deployment_risk","obligation_tickets"];
+const ARTIFACTS = ["problem_statement","knowledge_gap","recommendation_brief","pre_mortem","decision_log","test_adversary","pr_summary","deployment_risk","obligation_ticket_list"];
+// Prompts on disk still name two artifacts by older keys. We read each one as
+// its current key, so an old prompt validates, fills the form, and exports
+// without a hand edit. A Map keeps an inherited name such as "constructor"
+// from resolving to anything.
+const OLD_ARTIFACT_KEYS = new Map([["premortem","pre_mortem"],["obligation_tickets","obligation_ticket_list"]]);
+const currentArtifact = (key: string): string => OLD_ARTIFACT_KEYS.get(key) ?? key;
 const FORMATS = ["code","patch","json","yaml","markdown","prose"];
 const DEFAULT_ARTIFACTS = ["decision_log","test_adversary"];
 // The nine protocol phases, as protocol.defers names them.
@@ -58,7 +64,9 @@ function blankDocument(): PromptDocument{
    buildYaml() read the full builder shape. We fill the gaps from
    blankDocument() here, so both stay total over any parsed document. The
    fill is presence-based and never overwrites a present key, because
-   validate() must keep judging wrong-typed values the author wrote.
+   validate() must keep judging wrong-typed values the author wrote. The
+   one value we rewrite is a list of artifacts, which takes the current key
+   for each older one and holds each key once.
 
    Two keys stay out of the fill on purpose. A filled schema_version would
    hide a missing required field from validate(). protocol.apply gets a
@@ -95,6 +103,7 @@ function normalize(doc: unknown): PromptDocument{
       flag_low_confidence:true,
       artifacts:DEFAULT_ARTIFACTS.slice()
     },d.protocol as PromptProtocol);
+    if(Array.isArray(out.protocol.artifacts)) out.protocol.artifacts=[...new Set(out.protocol.artifacts.map(currentArtifact))];
   }
   return out;
 }
@@ -574,7 +583,7 @@ type StatusAnnouncerOptions<V> = {
 type StatusAnnouncer<V> = (value: V) => void;
 
 export {parseYAML, buildYaml, validate, asExported, blankDocument, normalize, exampleDocument,
-  createStatusAnnouncer, ARTIFACTS, FORMATS, DEFAULT_ARTIFACTS, PHASES};
+  createStatusAnnouncer, ARTIFACTS, currentArtifact, FORMATS, DEFAULT_ARTIFACTS, PHASES};
 export type {PromptDocument, PromptTask, PromptRole, PromptConstraints, PromptContext, PromptReference,
   PromptLesson, PromptOutput, PromptRequirement, PromptProtocol, PromptDefer, ValidationFinding,
   StatusAnnouncerOptions, StatusAnnouncer, YamlMap, YamlValue, YamlScalar};

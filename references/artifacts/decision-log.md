@@ -7,8 +7,8 @@
 - **Decision:** what was chosen
 - **Alternatives considered:** what else was evaluated
 - **Rationale:** why this and not those
-- **Confidence:** HIGH / MEDIUM / LOW
-- **Confidence basis:** DIRECT EVIDENCE / INFERENCE FROM CONVENTION / DEVELOPER ASSERTION — one line naming the evidence, the convention, or who asserted what
+- **Confidence:** HIGH / MED / LOW
+- **Confidence basis:** DIRECT-EVIDENCE / INFERENCE-FROM-CONVENTION / DEVELOPER-ASSERTION — one line naming the evidence, the convention, or who asserted what
 - **Assumptions:** what must be true for this to be correct
 - **Monitoring signal:** → Pre-Mortem: "[verbatim failure-mode text]", OR [observable] — fires at [threshold] — distinguishes: [nearest benign look-alike], OR UNOBSERVABLE — [justification]
 - **Created:** [date/phase]

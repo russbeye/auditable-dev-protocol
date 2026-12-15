@@ -1,7 +1,7 @@
 **Output: Obligation Ticket List**
 ```
 ## Obligation Ticket List
-| Ticket ID | Decision Log ref | Assumption to validate | Priority | Exit condition | Observation window |
+| Ticket id | Decision Log ref | Assumption to validate | Priority | Exit condition | Observation window |
 |-----------|------------------|------------------------|----------|----------------|--------------------|
 | ...       | DL-XXX           | ...                    | ...      | [observable event or date] → [disposition] | [plain time anchored to an event] / — |
 
@@ -76,7 +76,7 @@ line and one successor row:
 ```
 - **OT-XXX-2 CLOSED 2026-11-01 → UNKNOWN.** The window must move; the signal was never wired.
 
-| Ticket ID | Decision Log ref | Assumption to validate | Priority | Exit condition | Observation window |
+| Ticket id | Decision Log ref | Assumption to validate | Priority | Exit condition | Observation window |
 |-----------|------------------|------------------------|----------|----------------|--------------------|
 | OT-XXX-3 | DL-002 | The same assumption, rewatched with the signal wired | MED | Signal quiet through the window → VALIDATED | 2027-02-01 |
 ```

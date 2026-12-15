@@ -15,6 +15,9 @@ import {SELECT} from "./Inspector.tsx";
 const LG_STATUS_KEYS = ["all", "open", "validated", "invalidated", "unknown", "other"];
 const LG_CONF_KEYS = ["all", ...D.CONF_KINDS];
 const CONF_RANK: Record<string, number> = {high: 3, medium: 2, low: 1};
+// The templates write the middle level as MED, so its label does too. The
+// kind keeps its longer name, because the ledger filter state is keyed by it.
+const tierWord = (kind: string) => kind === "medium" ? "MED" : kind.toUpperCase();
 
 type LedgersProps = {
   corpus: Corpus | null;
@@ -77,7 +80,7 @@ function Ledgers({corpus, today, sort, status, conf, calibration, narrow, onSort
     <label style={{display: "flex", alignItems: "center", gap: 8, font: "400 13px/24px var(--font-sans)", color: "var(--dim)"}}>Confidence
       <select className="adp-select" data-lgc-sel="" value={cf} style={SELECT} onChange={e => onConf(e.target.value)}>
         {LG_CONF_KEYS.filter(k => k === "all" || confCounts[k] || k === cf).map(k => <option key={k} value={k} data-lgc={k}>
-          {k === "all" ? "All" : k[0].toUpperCase() + k.slice(1) + " · " + confCounts[k]}</option>)}</select></label>
+          {k === "all" ? "All" : tierWord(k)[0] + tierWord(k).slice(1).toLowerCase() + " · " + confCounts[k]}</option>)}</select></label>
   </div>;
   const th = (k: string, label: string, num?: boolean) => <Th sort={sort} t="la" k={k} label={label} num={num} onSort={onSort}/>;
   const thead = <thead><tr>{th("id", "Entry")}{th("title", "Decision")}{th("conf", "Conf")}{th("status", "Status")}{th("watch", "Watch")}{th("age", "Age", true)}</tr></thead>;
@@ -150,7 +153,7 @@ function Calibration({corpus, today, narrow, onCell}: CalibrationProps){
         under its bar, as the NarrowLedger board draws it. */}
     <div className="adp-cal__grid" style={narrow ? {gridTemplateColumns: "64px minmax(0, 1fr) 56px"} : undefined}>{buckets.map(b => {
       // The other bucket has no word of its own, so it names the tokens it met.
-      const label = b.kind === "other" ? b.tokens.join(", ") : b.kind.toUpperCase();
+      const label = b.kind === "other" ? b.tokens.join(", ") : tierWord(b.kind);
       const kinds = D.STATUS_KINDS.filter(k => b.counts[k]);
       return <div key={b.kind} data-conf={b.kind} style={{display: "contents"}}>
         <span className="adp-cal__tier">{label}</span>
@@ -170,7 +173,7 @@ function Calibration({corpus, today, narrow, onCell}: CalibrationProps){
       </div>;
     })}</div>
     <div className="adp-cal__legend">{D.STATUS_KINDS.map(k => <span key={k}><i className={SEG[k]} style={SEG[k] ? undefined : {background: "var(--line-bright)"}}></i>{k[0].toUpperCase() + k.slice(1)}</span>)}
-      <span>Bars are each tier’s own total{small.map(b => ` · ${b.kind.toUpperCase()} has only ${b.total} decisions`).join("")}</span></div>
+      <span>Bars are each tier’s own total{small.map(b => ` · ${tierWord(b.kind)} has only ${b.total} decisions`).join("")}</span></div>
   </section>;
 }
 

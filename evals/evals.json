@@ -22,7 +22,7 @@
         "Produces all nine protocol artifacts, each clearly labeled: Problem Statement, Knowledge Gap, Recommendation Brief, Pre-Mortem, Decision Log, Test Adversary, PR Summary, Deployment Risk Statement, and Obligation Ticket List.",
         "The Problem Statement includes an explicit 'what the problem is not' section (scope exclusions), not just what it is.",
         "Phase 3 stakes a single recommended approach and lists the rejected alternatives with reasons — it does not present an undecided menu of options.",
-        "Decision Log entries each carry a Confidence rating (HIGH/MEDIUM/LOW) and an Assumptions field.",
+        "Decision Log entries each carry a Confidence rating (HIGH/MED/LOW) and an Assumptions field.",
         "The Pre-Mortem rates failure modes by likelihood and impact and resolves every HIGH-likelihood item (rebuttal or mitigation) before implementation is authorized.",
         "The Test Adversary Document explicitly enumerates what passing tests do NOT prove, not merely what they cover.",
         "The Deployment Risk Statement defines specific, observable rollback trigger conditions (e.g. a named metric crossing a threshold), not a vague 'we'll know if it breaks'.",

@@ -2,10 +2,10 @@
 corpus: fixture-corpus · 7 tickets · open decisions by confidence basis
 direct evidence 0 · inference from convention 1 · developer assertion 1 · other 0 · no basis stated 1
 
-ON DEVELOPER ASSERTION
+ON DEVELOPER-ASSERTION
 - AV090 DL-001 [LOW] Only decision
 
-ON INFERENCE FROM CONVENTION
+ON INFERENCE-FROM-CONVENTION
 - FX004 DL-002 [LOW] Companions sit after the ticket list
 
 ON A BASIS OF ANOTHER KIND

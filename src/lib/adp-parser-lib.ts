@@ -87,8 +87,8 @@ function decorate(html: EscapedHtml): EscapedHtml{
 }
 // UNKNOWN and UNOBSERVABLE both mean the observability is absent, so they
 // share one hue. PENDING is a promised mitigation that has not landed, which
-// is outstanding work, so it reads amber the way OPEN does. The corpus
-// abbreviates MEDIUM to MED, so both spell the same hue.
+// is outstanding work, so it reads amber the way OPEN does. Older logs
+// write MEDIUM where the template writes MED, so both take the same hue.
 const TOK: Record<string, string>={HIGH:'p-high',MEDIUM:'p-med',MED:'p-med',LOW:'p-low','H':'p-high','M':'p-med','L':'p-low',
            OPEN:'p-open',VALIDATED:'p-ok',INVALIDATED:'p-bad',YES:'p-ok',NO:'p-bad','N/A':'p-low',
            UNKNOWN:'p-unk',UNOBSERVABLE:'p-unk',PENDING:'p-open'};
