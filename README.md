@@ -81,6 +81,114 @@ Start a new session to load the style. Run the copy again when an update changes
 
 **Optional:** install [prreview](https://github.com/russbeye/prreview), the sister skill that reviews a pull request and files the review beside the task. Mission control's Reviews screen shows what it writes.
 
+### Optional: the edit guard
+
+The protocol says that no implementation starts before you confirm the Phase 4 gate. The edit guard makes Claude Code enforce that rule on its edit tools. During a run, it denies Edit, Write, and NotebookEdit until you type the sign-off yourself:
+
+```
+/adp-sign-off 4 yes, go ahead
+```
+
+Claude cannot run that command. The same command records your answer at any other gate, for example `/adp-sign-off 1 confirmed`, and only a Phase 4 sign-off opens the guard.
+
+**Install it.** You need Claude Code 2.1.295 or later. An older version has no `onFailure` setting, so a hook that fails there lets the edit through.
+
+1. Copy the sign-off skill. For every project:
+
+   ```bash
+   cp -r ~/.claude/skills/auditable-dev-protocol/skills/adp-sign-off ~/.claude/skills/
+   ```
+
+   For one project, from its root:
+
+   ```bash
+   cp -r .claude/skills/auditable-dev-protocol/skills/adp-sign-off .claude/skills/
+   ```
+
+2. Add the hooks to one settings file. If the file already has a `hooks` key, add these entries to its lists.
+
+   For every project, in `~/.claude/settings.json`:
+
+```json
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|NotebookEdit|Skill",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ~/.claude/skills/auditable-dev-protocol/scripts/adp-gate-hook.mts",
+            "timeout": 10,
+            "onFailure": "block"
+          }
+        ]
+      }
+    ],
+    "UserPromptExpansion": [
+      {
+        "matcher": "(^|:)(auditable-dev-protocol|adp-sign-off)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ~/.claude/skills/auditable-dev-protocol/scripts/adp-gate-hook.mts",
+            "timeout": 10,
+            "onFailure": "block"
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+   For one project, in `.claude/settings.json` inside that project:
+
+```json
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|NotebookEdit|Skill",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/skills/auditable-dev-protocol/scripts/adp-gate-hook.mts\"",
+            "timeout": 10,
+            "onFailure": "block"
+          }
+        ]
+      }
+    ],
+    "UserPromptExpansion": [
+      {
+        "matcher": "(^|:)(auditable-dev-protocol|adp-sign-off)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/skills/auditable-dev-protocol/scripts/adp-gate-hook.mts\"",
+            "timeout": 10,
+            "onFailure": "block"
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+**What it does.**
+
+- It acts only in a session that started the protocol. Every other session edits as before.
+- Before the sign-off, writes still pass under `.adp/`, in the session's scratch folder, and in Claude's auto-memory.
+- A sign-off counts for one session. When you resume a run in a new session, type `/adp-sign-off 4` again before the first edit.
+- During a run, it always denies edits to the files that control it: the settings files, the hook script, the sign-off skill, and the record file. Make those changes by hand.
+- It denies the edit when it cannot read its records in `~/.local/state/adp/gate-records.jsonl`.
+
+**What it does not do.** It does not check Bash, or any other tool that runs code. Claude can still write a file with `sed -i`, or change the record file itself. The guard stops a run that drifts past the gate, not one that works around it.
+
+**Remove it.** Delete the two hook entries from the settings file. Then delete the `adp-sign-off` folder from your skills folder, and `~/.local/state/adp/gate-records.jsonl`.
+
 ## Use it
 
 Start Claude Code in your project and ask for the protocol by name, or type the slash command:
@@ -199,6 +307,7 @@ The Ledger lists every decision on record across every ticket: its confidence, i
 - `scripts/adp-launch.mts` and `scripts/adp-server.mts`: the launcher and the localhost server behind mission control. `npm start` runs the launcher too.
 - `scripts/app.html` and `src/app/`: mission control itself, a React app.
 - `src/lib/`: the typed libraries the app, the validator, and the tests share.
+- `scripts/adp-gate-hook.mts` and `skills/adp-sign-off/`: the optional edit guard and its sign-off command.
 - `output-styles/adp-base.md`: the optional output style for a run.
 - `packs/`: the resume packs, one `.pack.md` per pack.
 

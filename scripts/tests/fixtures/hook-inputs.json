@@ -1,0 +1,138 @@
+{
+  "edit": {
+    "session_id": "session-a",
+    "transcript_path": "{HOME}/.claude/projects/project/session-a.jsonl",
+    "cwd": "{ROOT}",
+    "prompt_id": "a3d3e353-55a4-4de2-9164-086ce97ee2e4",
+    "permission_mode": "acceptEdits",
+    "effort": {
+      "level": "medium"
+    },
+    "model": "claude-haiku-5-5",
+    "context_window": {
+      "context_window_size": 1000000
+    },
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Edit",
+    "tool_input": {
+      "file_path": "{ROOT}/old.txt",
+      "old_string": "old",
+      "new_string": "new",
+      "replace_all": false
+    },
+    "tool_use_id": "toolu_01S4YChdoXAU9GeJXBKPGz7L"
+  },
+  "write": {
+    "session_id": "session-a",
+    "transcript_path": "{HOME}/.claude/projects/project/session-a.jsonl",
+    "cwd": "{ROOT}",
+    "prompt_id": "dbe30987-c8fb-4218-b750-99748d702b19",
+    "permission_mode": "acceptEdits",
+    "effort": {
+      "level": "medium"
+    },
+    "model": "claude-haiku-5-5",
+    "context_window": {
+      "context_window_size": 1000000
+    },
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Write",
+    "tool_input": {
+      "file_path": "{ROOT}/norun.txt",
+      "content": "x"
+    },
+    "tool_use_id": "toolu_01W6uFNE7VjbiDnVLDwJMtLg"
+  },
+  "notebook": {
+    "session_id": "session-a",
+    "transcript_path": "{HOME}/.claude/projects/project/session-a.jsonl",
+    "cwd": "{ROOT}",
+    "prompt_id": "a3d3e353-55a4-4de2-9164-086ce97ee2e4",
+    "permission_mode": "acceptEdits",
+    "effort": {
+      "level": "medium"
+    },
+    "model": "claude-haiku-5-5",
+    "context_window": {
+      "context_window_size": 1000000
+    },
+    "hook_event_name": "PreToolUse",
+    "tool_name": "NotebookEdit",
+    "tool_input": {
+      "notebook_path": "{ROOT}/n.ipynb",
+      "new_source": "x = 1",
+      "cell_type": "code",
+      "edit_mode": "insert"
+    },
+    "tool_use_id": "toolu_017qUBACWEGfjnaQY1AsoEwC"
+  },
+  "subagentWrite": {
+    "session_id": "session-a",
+    "transcript_path": "{HOME}/.claude/projects/project/session-a.jsonl",
+    "cwd": "{ROOT}",
+    "prompt_id": "a36ffd78-4586-40c7-817d-c9b0835dc2ae",
+    "permission_mode": "acceptEdits",
+    "agent_id": "a7acc8957d02b024e",
+    "agent_type": "general-purpose",
+    "effort": {
+      "level": "medium"
+    },
+    "model": "claude-haiku-5-5",
+    "context_window": {
+      "context_window_size": 1000000
+    },
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Write",
+    "tool_input": {
+      "file_path": "{ROOT}/sub.txt",
+      "content": "x"
+    },
+    "tool_use_id": "toolu_0199K5NJ4hvW67AEkVwyohEe"
+  },
+  "skill": {
+    "session_id": "session-a",
+    "transcript_path": "{HOME}/.claude/projects/project/session-a.jsonl",
+    "cwd": "{ROOT}",
+    "prompt_id": "a36ffd78-4586-40c7-817d-c9b0835dc2ae",
+    "permission_mode": "acceptEdits",
+    "effort": {
+      "level": "medium"
+    },
+    "model": "claude-haiku-5-5",
+    "context_window": {
+      "context_window_size": 1000000
+    },
+    "hook_event_name": "PreToolUse",
+    "tool_name": "Skill",
+    "tool_input": {
+      "skill": "auditable-dev-protocol"
+    },
+    "tool_use_id": "toolu_01L6TpQtAKDkDssVRkTkYSBw"
+  },
+  "signOff": {
+    "session_id": "session-a",
+    "transcript_path": "{HOME}/.claude/projects/project/session-a.jsonl",
+    "cwd": "{ROOT}",
+    "prompt_id": "08fa30a6-e9dd-477b-b1da-cd5de17b3eda",
+    "permission_mode": "acceptEdits",
+    "hook_event_name": "UserPromptExpansion",
+    "expansion_type": "slash_command",
+    "command_name": "adp-sign-off",
+    "command_args": "4 yes, go",
+    "command_source": "projectSettings",
+    "prompt": "/adp-sign-off 4 yes, go"
+  },
+  "typedStart": {
+    "session_id": "session-a",
+    "transcript_path": "{HOME}/.claude/projects/project/session-a.jsonl",
+    "cwd": "{ROOT}",
+    "prompt_id": "08fa30a6-e9dd-477b-b1da-cd5de17b3eda",
+    "permission_mode": "acceptEdits",
+    "hook_event_name": "UserPromptExpansion",
+    "expansion_type": "slash_command",
+    "command_name": "auditable-dev-protocol",
+    "command_args": "start a task",
+    "command_source": "userSettings",
+    "prompt": "/auditable-dev-protocol start a task"
+  }
+}
