@@ -25,9 +25,10 @@ beforeEach(() => {
 });
 afterAll(() => fs.rmSync(sandbox, {recursive: true, force: true}));
 
-function send(stdin: string, script = HOOK){
-  const env = {...process.env, HOME: home, USERPROFILE: home, TMPDIR: tmp, TEMP: tmp, TMP: tmp, CLAUDE_PROJECT_DIR: root};
-  const r = spawnSync(process.execPath, [script], {input: stdin, env, encoding: "utf8"});
+function send(stdin: string, extra: NodeJS.ProcessEnv = {}){
+  const env = {...process.env, HOME: home, USERPROFILE: home, TMPDIR: tmp, TEMP: tmp, TMP: tmp, CLAUDE_PROJECT_DIR: root,
+    CLAUDE_CODE_SESSION_ATTENDED: "1", ...extra};
+  const r = spawnSync(process.execPath, [HOOK], {input: stdin, env, encoding: "utf8"});
   return {status: r.status, stderr: r.stderr};
 }
 
@@ -35,7 +36,7 @@ const fill = (v: any): any =>
   typeof v === "string" ? v.replaceAll("{ROOT}", root).replaceAll("{HOME}", home)
   : v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, fill(x)]))
   : v;
-const hook = (name: string, change: object = {}) => send(JSON.stringify({...fill(INPUTS[name]), ...change}));
+const hook = (name: string, change: object = {}, env: NodeJS.ProcessEnv = {}) => send(JSON.stringify({...fill(INPUTS[name]), ...change}), env);
 
 const start = () => assert.equal(hook("skill").status, 0);
 const signOff = (args = "4 yes, go") => hook("signOff", {command_args: args});
@@ -105,6 +106,16 @@ test("a malformed sign-off is blocked with the usage line and records nothing", 
   assert.equal(fs.existsSync(records), false);
 });
 
+// The recorded sign-off input comes from a claude -p run, so the attended
+// mark is all that separates it from a typed one.
+test("a sign-off from a session that is not marked attended is blocked and records nothing", () => {
+  start();
+  const before = fs.readFileSync(records, "utf8");
+  for (const v of ["0", "", undefined]) denied(hook("signOff", {}, {CLAUDE_CODE_SESSION_ATTENDED: v}), /A person must type it/);
+  assert.equal(fs.readFileSync(records, "utf8"), before);
+  denied(hook("edit"), GATE);
+});
+
 // The model writes the audit log and can call the Skill tool, so neither one
 // may count as the developer's answer.
 test("a model-written Authorized by line or a model's Skill call does not open the guard", () => {
@@ -162,6 +173,12 @@ test("no sign-off opens the files that control the guard", () => {
     fs.symlinkSync(records, path.join(root, "link"));
     denied(writeTo(path.join(root, "link")), CLOSED);
   }
+});
+
+test("with no active run, the files that control the guard pass", () => {
+  hook("skill", {session_id: "session-b"});
+  for (const f of [records, HOOK, path.join(home, ".claude", "settings.json"), path.join(root, ".claude", "settings.local.json")])
+    assert.equal(writeTo(f).status, 0, f);
 });
 
 test("a corrupt, unknown, or unreadable gate record denies the call and names the line", () => {

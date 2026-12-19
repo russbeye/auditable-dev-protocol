@@ -138,6 +138,11 @@ Do not make the same change through Bash or another tool. That breaks the same r
 }
 
 function signOff(args: unknown, session: string, at: string){
+  // A headless run expands the command too, so the model could sign off its
+  // own session with claude -p. Claude Code sets this variable itself and
+  // overwrites a caller's value. A missing value counts as unattended.
+  if (process.env.CLAUDE_CODE_SESSION_ATTENDED !== "1")
+    throw new Blocked("no sign-off recorded. A person must type it in an interactive Claude Code session, and this session is not marked as one.");
   const m = /^([1-9])(?:\s+([\s\S]*))?$/.exec(typeof args === "string" ? args.trim() : "");
   if (!m) throw new Blocked(`no sign-off recorded. ${USAGE}`);
   const answer = m[2] ?? "";

@@ -89,9 +89,9 @@ The protocol says that no implementation starts before you confirm the Phase 4 g
 /adp-sign-off 4 yes, go ahead
 ```
 
-Claude cannot run that command. The same command records your answer at any other gate, for example `/adp-sign-off 1 confirmed`, and only a Phase 4 sign-off opens the guard.
+Claude cannot run that command, and the hook refuses it from a headless `claude -p` run. Type it in an interactive session. The same command records your answer at any other gate, for example `/adp-sign-off 1 confirmed`, and only a Phase 4 sign-off opens the guard.
 
-**Install it.** You need Claude Code 2.1.295 or later. An older version has no `onFailure` setting, so a hook that fails there lets the edit through.
+**Install it.** You need Claude Code 2.1.295 or later. An older version has no `onFailure` setting, so a hook that fails there lets the edit through. The sign-off was checked on 2.1.353. If the hook refuses a sign-off that you typed yourself, update Claude Code.
 
 1. Copy the sign-off skill. For every project:
 
@@ -185,7 +185,9 @@ Claude cannot run that command. The same command records your answer at any othe
 - During a run, it always denies edits to the files that control it: the settings files, the hook script, the sign-off skill, and the record file. Make those changes by hand.
 - It denies the edit when it cannot read its records in `~/.local/state/adp/gate-records.jsonl`.
 
-**What it does not do.** It does not check Bash, or any other tool that runs code. Claude can still write a file with `sed -i`, or change the record file itself. The guard stops a run that drifts past the gate, not one that works around it.
+**What it does not do.** It does not check Bash, or any other tool that runs code. Claude can still write a file with `sed -i`, change the record file itself, or type into an interactive session through a tool such as `tmux`. The guard stops a run that drifts past the gate, not one that works around it.
+
+It also does not see a run that starts when Claude only reads `SKILL.md` and does not load the skill.
 
 **Remove it.** Delete the two hook entries from the settings file. Then delete the `adp-sign-off` folder from your skills folder, and `~/.local/state/adp/gate-records.jsonl`.
 
