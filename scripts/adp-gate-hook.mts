@@ -102,14 +102,21 @@ function isProtected(target: string, root: string): boolean {
   ].some(p => real(p) === target);
 }
 
+// Claude Code's temp folder, where each session keeps its scratchpad. On
+// macOS it sits under /tmp, and os.tmpdir() names a different folder there.
+function scratch(): string {
+  const base = process.env.CLAUDE_CODE_TMPDIR || (process.platform === "darwin" ? "/tmp" : os.tmpdir());
+  const uid = process.getuid?.();
+  return path.join(real(base), uid === undefined ? "claude" : `claude-${uid}`);
+}
+
 // The audit log, session scratch, and auto-memory hold a run's notes and
 // proofs, so they stay open before the gate. We resolve only the parent of
 // .adp and of the scratch folder. Either one swapped for a symlink then
 // stops matching and opens nothing.
 function isNotes(target: string, root: string): boolean {
   if (inside(path.join(real(root), ".adp"), target)) return true;
-  const uid = process.getuid?.();
-  if (uid !== undefined && inside(path.join(real(os.tmpdir()), `claude-${uid}`), target)) return true;
+  if (inside(scratch(), target)) return true;
   const memory = inside(real(path.join(home, ".claude", "projects")), target);
   return !!memory && memory.length > 2 && memory[1] === "memory";
 }

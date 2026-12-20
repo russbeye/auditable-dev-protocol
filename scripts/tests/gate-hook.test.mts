@@ -27,7 +27,7 @@ afterAll(() => fs.rmSync(sandbox, {recursive: true, force: true}));
 
 function send(stdin: string, extra: NodeJS.ProcessEnv = {}){
   const env = {...process.env, HOME: home, USERPROFILE: home, TMPDIR: tmp, TEMP: tmp, TMP: tmp, CLAUDE_PROJECT_DIR: root,
-    CLAUDE_CODE_SESSION_ATTENDED: "1", ...extra};
+    CLAUDE_CODE_SESSION_ATTENDED: "1", CLAUDE_CODE_TMPDIR: undefined, ...extra};
   const r = spawnSync(process.execPath, [HOOK], {input: stdin, env, encoding: "utf8"});
   return {status: r.status, stderr: r.stderr};
 }
@@ -40,7 +40,7 @@ const hook = (name: string, change: object = {}, env: NodeJS.ProcessEnv = {}) =>
 
 const start = () => assert.equal(hook("skill").status, 0);
 const signOff = (args = "4 yes, go") => hook("signOff", {command_args: args});
-const writeTo = (file: string) => hook("write", {tool_input: {file_path: file, content: "x"}});
+const writeTo = (file: string, env: NodeJS.ProcessEnv = {}) => hook("write", {tool_input: {file_path: file, content: "x"}}, env);
 
 function denied(r: {status: number | null, stderr: string}, why: RegExp){
   assert.equal(r.status, 2, r.stderr);
@@ -131,7 +131,14 @@ test("the audit log, session scratch, and auto-memory stay open before the gate"
   start();
   assert.equal(writeTo(path.join(root, ".adp", "t", "audit-log.md")).status, 0);
   assert.equal(writeTo(path.join(home, ".claude", "projects", "p", "memory", "note.md")).status, 0);
-  if (POSIX) assert.equal(writeTo(path.join(tmp, `claude-${process.getuid!()}`, "s", "probe.ts")).status, 0);
+  const name = POSIX ? `claude-${process.getuid!()}` : "claude";
+  const base = process.platform === "darwin" ? "/private/tmp" : tmp;
+  assert.equal(writeTo(path.join(base, name, "s", "probe.ts")).status, 0);
+  // Claude Code moves its temp folder when this variable is set.
+  const moved = path.join(tmp, "moved");
+  const probe = path.join(moved, name, "s", "probe.ts");
+  denied(writeTo(probe), GATE);
+  assert.equal(writeTo(probe, {CLAUDE_CODE_TMPDIR: moved}).status, 0);
 });
 
 test("paths that only look like the open folders are denied", () => {
