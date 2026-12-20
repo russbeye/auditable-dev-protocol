@@ -93,21 +93,20 @@ test("only a Phase 4 sign-off in the same session, after the latest run start, o
   denied(hook("edit"), GATE);
 });
 
-test("a Phase 4 answer that does not start with the word yes leaves the guard closed, and closes an open one", () => {
+test.each(["", " exactly what gaps exist with bash", " no, yes is not my answer", " yes?", " yesterday", " yes-and-no"])("the Phase 4 answer %j leaves the guard closed", answer => {
   start();
-  for (const a of ["", " exactly what gaps exist with bash", " no, yes is not my answer", " yes?", " yesterday", " yes-and-no"]){
-    assert.equal(signOff(`4${a}`).status, 0);
-    denied(hook("edit"), GATE);
-  }
-  for (const a of ["yes", "Yes, go ahead", "YES. Go", "yes\ngo"]){
-    signOff(`4 ${a}`);
-    assert.equal(hook("edit").status, 0, a);
-    // An answer at another gate says nothing about Phase 4.
-    signOff("5 what is left?");
-    assert.equal(hook("edit").status, 0, a);
-    signOff("4 stop");
-    denied(hook("edit"), GATE);
-  }
+  assert.equal(signOff(`4${answer}`).status, 0);
+  denied(hook("edit"), GATE);
+});
+
+test.each(["yes", "Yes, go ahead", "YES. Go", "yes\ngo"])("the Phase 4 answer %j opens the guard, and a later one without yes closes it", answer => {
+  start();
+  signOff(`4 ${answer}`);
+  // An answer at another gate says nothing about Phase 4.
+  signOff("5 what is left?");
+  assert.equal(hook("edit").status, 0);
+  signOff("4 stop");
+  denied(hook("edit"), GATE);
 });
 
 test("a plugin-scoped sign-off counts like the bare one", () => {
