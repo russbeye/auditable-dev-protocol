@@ -10,6 +10,9 @@ The first word is the phase number, and the rest is the developer's answer, verb
 
 $ARGUMENTS
 
-Treat the answer as the developer's answer to that phase's gate question. If the answer is empty,
-the developer passes the gate with no comment. An answer that asks a question or corrects the
-artifact does not pass the gate, as the protocol's gate slot rules say.
+Treat the answer as the developer's answer to that phase's gate question. An answer that asks a
+question or corrects the artifact does not pass the gate, as the protocol's gate slot rules say.
+
+At Phase 4, the hook opens edits only when the answer starts with the word yes. Any other Phase 4
+answer, an empty one included, keeps edits denied, and it closes them again after an earlier yes.
+At any other phase, an empty answer passes the gate with no comment.

@@ -91,6 +91,8 @@ The protocol says that no implementation starts before you confirm the Phase 4 g
 
 Claude cannot run that command, and the hook refuses it from a headless `claude -p` run. Type it in an interactive session. The same command records your answer at any other gate, for example `/adp-sign-off 1 confirmed`, and only a Phase 4 sign-off opens the guard.
 
+A Phase 4 answer opens the guard only when it starts with the word `yes`. The hook does not judge the rest of the answer. Any other Phase 4 answer, such as a question, is recorded and keeps edits denied. The latest Phase 4 answer counts, so `/adp-sign-off 4 stop` closes the guard again.
+
 **Install it.** You need Claude Code 2.1.295 or later. An older version has no `onFailure` setting, so a hook that fails there lets the edit through. The sign-off was checked on 2.1.353. If the hook refuses a sign-off that you typed yourself, update Claude Code.
 
 1. Copy the sign-off skill. For every project:
@@ -179,17 +181,19 @@ Claude cannot run that command, and the hook refuses it from a headless `claude 
 
 **What it does.**
 
-- It acts only in a session that started the protocol. Every other session edits as before.
+- It acts only in a session that started the protocol. Every other session edits as before, unless the hook script is missing (see *Remove it*).
 - Before the sign-off, writes still pass under `.adp/`, in the session's scratch folder, and in Claude's auto-memory.
-- A sign-off counts for one session. When you resume a run in a new session, type `/adp-sign-off 4` again before the first edit.
+- A sign-off counts for one session. To resume a run in a new session, type `/auditable-dev-protocol` first, because the guard is off until that session loads the protocol. If the run is past Phase 4, then type `/adp-sign-off 4 yes` before the first edit.
 - During a run, it always denies edits to the files that control it: the settings files, the hook script, the sign-off skill, and the record file. Make those changes by hand.
 - It denies the edit when it cannot read its records in `~/.local/state/adp/gate-records.jsonl`.
 
 **What it does not do.** It does not check Bash, or any other tool that runs code. Claude can still write a file with `sed -i`, change the record file itself, or type into an interactive session through a tool such as `tmux`. The guard stops a run that drifts past the gate, not one that works around it.
 
-It also does not see a run that starts when Claude only reads `SKILL.md` and does not load the skill.
+It also does not see a run in a session that never loaded the protocol skill. That happens when Claude only reads `SKILL.md`. It also happens when a run goes on in a new session: after `/clear`, in a fork, from a pasted resume pack, or after a plain "continue the task". Edits there pass with no denial until you type `/auditable-dev-protocol`.
 
-**Remove it.** Delete the two hook entries from the settings file. Then delete the `adp-sign-off` folder from your skills folder, and `~/.local/state/adp/gate-records.jsonl`.
+**Remove it.** Delete the two hook entries from the settings file first. Then delete the `adp-sign-off` folder from your skills folder, and `~/.local/state/adp/gate-records.jsonl`.
+
+The hook entries need the hook script on disk. If it is missing, Claude Code blocks every Edit, Write, NotebookEdit, and Skill call in every session that has the entries, also in projects that never used the protocol. So delete the entries before you delete the protocol skill or check out a commit that does not have the script. If edits are already blocked with a message that says `onFailure is "block"`, put the script back or delete the two entries by hand.
 
 ## Use it
 

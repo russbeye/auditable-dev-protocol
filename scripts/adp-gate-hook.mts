@@ -38,6 +38,11 @@ function text(v: unknown, name: string): string {
 
 // A plugin install names the skill with the plugin's prefix.
 const isProtocol = (name: string) => /^\/?(.+:)?auditable-dev-protocol$/.test(name);
+const isSignOff = (name: string) => /^\/?(.+:)?adp-sign-off$/.test(name);
+
+// We do not judge what an answer means. The developer opens the guard with
+// the word yes at the start, and any other answer keeps it closed.
+const opens = (answer: string) => /^yes(?=[\s,.!;:]|$)/i.test(answer);
 
 function append(record: GateRecord){
   fs.mkdirSync(path.dirname(RECORDS), {recursive: true, mode: 0o700});
@@ -137,10 +142,12 @@ function guard(input: any, session: string){
   if (isProtected(target, root))
     throw new Blocked(`this file controls the guard, and no sign-off opens it.\nDenied: ${given}\nTo clear this, ask the developer to make the change by hand.`);
   if (isNotes(target, root)) return;
-  if (records.slice(start).some(r => r.type === "sign-off" && r.phase === 4)) return;
+  // The latest Phase 4 answer decides, so the developer can also close the guard.
+  const last = records.slice(start).findLast(r => r.type === "sign-off" && r.phase === 4);
+  if (last?.type === "sign-off" && opens(last.answer)) return;
   throw new Blocked(`no edit outside .adp/ until a person confirms the Phase 4 gate.
 Denied: ${given}
-To clear this, ask the Phase 4 gate question, then ask the developer to type \`/adp-sign-off 4 <answer>\`.
+To clear this, ask the Phase 4 gate question, then ask the developer to type \`/adp-sign-off 4 yes\`. Only an answer that starts with the word yes opens the guard.
 Do not make the same change through Bash or another tool. That breaks the same rule.`);
 }
 
@@ -165,7 +172,7 @@ function run(input: any){
   if (event === "UserPromptExpansion"){
     const name = text(input.command_name, "command_name");
     if (isProtocol(name)) append({type: "run-start", session_id: session, at});
-    else if (name === "adp-sign-off") signOff(input.command_args, session, at);
+    else if (isSignOff(name)) signOff(input.command_args, session, at);
   } else if (event === "PreToolUse"){
     const tool = text(input.tool_name, "tool_name");
     if (tool === "Skill"){

@@ -53,7 +53,7 @@ test.each(TOOLS)("before the Phase 4 sign-off, a recorded %s input is denied wit
   start();
   const r = hook(name);
   denied(r, GATE);
-  assert.match(r.stderr, /ask the developer to type `\/adp-sign-off 4 <answer>`/);
+  assert.match(r.stderr, /ask the developer to type `\/adp-sign-off 4 yes`/);
 });
 
 test.each(TOOLS)("after the Phase 4 sign-off, a recorded %s input passes", name => {
@@ -91,6 +91,29 @@ test("only a Phase 4 sign-off in the same session, after the latest run start, o
   assert.equal(hook("edit").status, 0);
   start();
   denied(hook("edit"), GATE);
+});
+
+test("a Phase 4 answer that does not start with the word yes leaves the guard closed, and closes an open one", () => {
+  start();
+  for (const a of ["", " exactly what gaps exist with bash", " no, yes is not my answer", " yes?", " yesterday", " yes-and-no"]){
+    assert.equal(signOff(`4${a}`).status, 0);
+    denied(hook("edit"), GATE);
+  }
+  for (const a of ["yes", "Yes, go ahead", "YES. Go", "yes\ngo"]){
+    signOff(`4 ${a}`);
+    assert.equal(hook("edit").status, 0, a);
+    // An answer at another gate says nothing about Phase 4.
+    signOff("5 what is left?");
+    assert.equal(hook("edit").status, 0, a);
+    signOff("4 stop");
+    denied(hook("edit"), GATE);
+  }
+});
+
+test("a plugin-scoped sign-off counts like the bare one", () => {
+  start();
+  assert.equal(hook("signOff", {command_name: "some-plugin:adp-sign-off"}).status, 0);
+  assert.equal(hook("edit").status, 0);
 });
 
 test("a sign-off record holds the phase and the verbatim answer", () => {
@@ -226,7 +249,7 @@ test("every README settings entry blocks on failure, names the real script, and 
     assert.deepEqual(hooks.PreToolUse.map((e: any) => e.matcher), ["Edit|Write|NotebookEdit|Skill"]);
     assert.equal(hooks.UserPromptExpansion.length, 1);
     const re = new RegExp(hooks.UserPromptExpansion[0].matcher);
-    for (const c of ["adp-sign-off", "auditable-dev-protocol", "auditable-dev-protocol:auditable-dev-protocol"]) assert.ok(re.test(c), c);
+    for (const c of ["adp-sign-off", "some-plugin:adp-sign-off", "auditable-dev-protocol", "auditable-dev-protocol:auditable-dev-protocol"]) assert.ok(re.test(c), c);
     assert.ok(!re.test("code-review"));
     for (const h of [...hooks.PreToolUse, ...hooks.UserPromptExpansion].flatMap((e: any) => e.hooks)){
       assert.equal(h.onFailure, "block");
