@@ -109,6 +109,16 @@ test.each(["yes", "Yes, go ahead", "YES. Go", "yes\ngo"])("the Phase 4 answer %j
   denied(hook("edit"), GATE);
 });
 
+test("a yes opens the guard after a question, and again after a stop", () => {
+  start();
+  signOff("4 exactly what gaps exist with bash");
+  signOff("4 yes");
+  assert.equal(hook("edit").status, 0);
+  signOff("4 stop");
+  signOff("4 yes");
+  assert.equal(hook("edit").status, 0);
+});
+
 test("a plugin-scoped sign-off counts like the bare one", () => {
   start();
   assert.equal(hook("signOff", {command_name: "some-plugin:adp-sign-off"}).status, 0);
