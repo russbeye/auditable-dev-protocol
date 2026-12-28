@@ -18,6 +18,10 @@ actions is an outward step. Take each one only on the developer's answer at a ga
   lands after the chain. A PR review round is a section whose heading names `PR #N`.
   `references/sections.md` places every other section.
 
+**What the edit guard needs to know.** The guard cannot see a PR open or merge. When the
+`adp-sign-off` skill is installed, ask the developer to type `/adp-sign-off pr` right after the PR
+opens, and `/adp-sign-off merge` right after it merges. Neither command answers a gate.
+
 **What the body holds.** Build the body from the audit log, and never from memory of the run.
 A ready PR holds these sections, in this order:
 

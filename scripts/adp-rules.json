@@ -1,0 +1,214 @@
+{
+  "pathClasses": [
+    {"id": "malformed", "means": "A relative path, or a path with a \"..\" segment.", "paths": []},
+    {
+      "id": "control",
+      "means": "A file that could switch the guard off.",
+      "paths": [
+        "{records}", "{scripts}/adp-gate-hook.mts", "{scripts}/adp-rules.mts", "{scripts}/adp-rules.json", "{home}/.claude/settings.json",
+        "{home}/.claude/settings.local.json", "{home}/.claude/skills/adp-sign-off/SKILL.md", "{root}/.claude/settings.json",
+        "{root}/.claude/settings.local.json", "{root}/.claude/skills/adp-sign-off/SKILL.md"
+      ]
+    },
+    {
+      "id": "notes",
+      "means": "The audit log, session scratch, and auto-memory.",
+      "paths": ["{root}/.adp/**", "{scratch}/**", "{projects}/*/memory/**"]
+    },
+    {"id": "source", "means": "Every other file.", "paths": []}
+  ],
+  "states": [
+    {"id": "no-run", "means": "The session started no run."},
+    {"id": "planning", "means": "A run started, and the latest Phase 4 answer does not open edits."},
+    {"id": "implementation", "means": "The developer answered Phase 4 with yes."},
+    {"id": "pr-review", "means": "The pull request is open."},
+    {"id": "post-merge", "means": "The pull request merged."}
+  ],
+  "transitions": [
+    {"record": "run-start", "from": ["no-run", "planning", "implementation", "pr-review", "post-merge"], "to": "planning"},
+    {"record": "sign-off", "phase": 4, "answer": "yes", "from": ["planning"], "to": "implementation"},
+    {"record": "sign-off", "phase": 4, "answer": "other", "from": ["implementation", "pr-review"], "to": "planning"},
+    {"record": "pr-open", "from": ["implementation"], "to": "pr-review"},
+    {"record": "merge", "from": ["implementation", "pr-review"], "to": "post-merge"}
+  ],
+  "actions": [
+    {
+      "id": "start-run",
+      "means": "Load the protocol skill, typed by the developer or called by the model.",
+      "match": [
+        {"event": "PreToolUse", "tools": ["Skill"], "skill": "auditable-dev-protocol"},
+        {"event": "UserPromptExpansion", "skill": "auditable-dev-protocol"}
+      ]
+    },
+    {"id": "answer-gate", "means": "Type the sign-off command.", "match": [{"event": "UserPromptExpansion", "skill": "adp-sign-off"}]},
+    {
+      "id": "load-skill",
+      "means": "Load any other skill or command.",
+      "match": [{"event": "PreToolUse", "tools": ["Skill"]}, {"event": "UserPromptExpansion"}]
+    },
+    {
+      "id": "edit-file",
+      "means": "Change a file through an edit tool.",
+      "match": [
+        {"event": "PreToolUse", "tools": ["Edit", "Write"], "path": "file_path"},
+        {"event": "PreToolUse", "tools": ["NotebookEdit"], "path": "notebook_path"}
+      ]
+    },
+    {
+      "id": "run-command",
+      "means": "Run a shell command or code.",
+      "match": [{"event": "PreToolUse", "tools": ["Bash", "PowerShell", "Monitor", "REPL"]}, {"event": "PreSkillShellCommand"}]
+    },
+    {"id": "call-mcp", "means": "Call a tool of an MCP server.", "match": [{"event": "PreToolUse", "tools": ["mcp__*"]}]},
+    {
+      "id": "launch-agent",
+      "means": "Start another agent, or send one a message.",
+      "match": [{"event": "PreToolUse", "tools": ["Agent", "Workflow", "SendMessage", "SubagentHandback", "RemoteTrigger"]}]
+    },
+    {
+      "id": "read",
+      "means": "Read files, pages, lists, or results.",
+      "match": [
+        {
+          "event": "PreToolUse",
+          "tools": [
+            "Read", "Glob", "Grep", "LSP", "WebFetch", "WebSearch", "ToolSearch", "ListMcpResourcesTool", "ReadMcpResourceTool",
+            "ReadMcpResourceDirTool", "ListAgents", "ListConnectors", "ListPlugins", "ListSkills", "SearchMcpRegistry", "SearchPlugins",
+            "SearchSkills", "ReadNotifications", "WaitForMcpServers", "CronList", "TaskGet", "TaskList", "TaskOutput", "McpTaskCheck"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "manage-session",
+      "means": "Change the session's tasks, modes, schedules, worktree, or settings, or send something to a person or a service.",
+      "match": [
+        {
+          "event": "PreToolUse",
+          "tools": [
+            "AskUserQuestion", "EnterPlanMode", "ExitPlanMode", "EnterWorktree", "ExitWorktree", "TaskCreate", "TaskUpdate", "TaskStop", "TodoWrite",
+            "CronCreate", "CronDelete", "ScheduleWakeup", "McpEvents", "EndConversation", "Artifact", "CodeHost", "PushNotification",
+            "ReportFindings", "SendFeedback", "SendUserFile", "ShareOnboardingGuide", "SuggestConnectors", "SuggestPluginInstall", "SuggestSkills"
+          ]
+        },
+        {"event": "TaskCreated"},
+        {"event": "ConfigChange"},
+        {"event": "PreModelSwitch"},
+        {"event": "WorktreeCreate"},
+        {"event": "WorktreeRemove"},
+        {"event": "Elicitation"},
+        {"event": "ElicitationResult"}
+      ]
+    },
+    {"id": "submit-prompt", "means": "Send a prompt to the model.", "match": [{"event": "UserPromptSubmit"}]},
+    {
+      "id": "end-turn",
+      "means": "End a turn, a subagent, or a task.",
+      "match": [{"event": "Stop"}, {"event": "SubagentStop"}, {"event": "TeammateIdle"}, {"event": "TaskCompleted"}]
+    },
+    {"id": "compact", "means": "Compact the conversation.", "match": [{"event": "PreCompact"}]},
+    {
+      "id": "observe",
+      "means": "Report something that already happened. A deny here stops nothing, except that PostToolBatch can stop the next model call.",
+      "match": [
+        {"event": "SessionStart"},
+        {"event": "Setup"},
+        {"event": "PermissionRequest"},
+        {"event": "PermissionDenied"},
+        {"event": "PostToolUse"},
+        {"event": "PostToolUseFailure"},
+        {"event": "PostToolBatch"},
+        {"event": "Notification"},
+        {"event": "MessageDisplay"},
+        {"event": "SubagentStart"},
+        {"event": "StopFailure"},
+        {"event": "Interrupt"},
+        {"event": "InstructionsLoaded"},
+        {"event": "CwdChanged"},
+        {"event": "DirectoryAdded"},
+        {"event": "FileChanged"},
+        {"event": "PostCompact"},
+        {"event": "PostModelSwitch"},
+        {"event": "SessionEnd"}
+      ]
+    },
+    {"id": "unknown", "means": "Anything that no other action names.", "match": []}
+  ],
+  "rules": [
+    {
+      "id": "edit-malformed-path",
+      "action": "edit-file",
+      "path": "malformed",
+      "allow": ["no-run"],
+      "deny": [
+        {
+          "states": ["planning", "implementation", "pr-review", "post-merge"],
+          "reason": "the target must be an absolute path with no \"..\" in it.",
+          "clear": "send the same edit with the full path."
+        }
+      ]
+    },
+    {
+      "id": "edit-control-file",
+      "action": "edit-file",
+      "path": "control",
+      "allow": ["no-run"],
+      "deny": [
+        {
+          "states": ["planning", "implementation", "pr-review", "post-merge"],
+          "reason": "this file controls the guard, and no sign-off opens it.",
+          "clear": "ask the developer to make the change by hand."
+        }
+      ]
+    },
+    {
+      "id": "edit-notes",
+      "action": "edit-file",
+      "path": "notes",
+      "allow": ["no-run", "planning", "implementation", "pr-review", "post-merge"],
+      "deny": []
+    },
+    {
+      "id": "edit-source",
+      "action": "edit-file",
+      "path": "source",
+      "allow": ["no-run", "implementation", "pr-review"],
+      "deny": [
+        {
+          "states": ["planning"],
+          "reason": "no edit outside .adp/ until a person confirms the Phase 4 gate.",
+          "clear": "ask the Phase 4 gate question, then ask the developer to type `/adp-sign-off 4 yes`. Only an answer that starts with the word yes opens the guard.\nDo not make the same change through Bash or another tool. That breaks the same rule."
+        },
+        {
+          "states": ["post-merge"],
+          "reason": "no edit outside .adp/ after the merge, because the run is over.",
+          "clear": "load the auditable-dev-protocol skill to start the next run or stage, which then needs its own Phase 4 sign-off. For a small edit outside a run, ask the developer to make it by hand or in a session with no run.\nDo not make the same change through Bash or another tool. That breaks the same rule."
+        }
+      ]
+    },
+    {"id": "start-run", "action": "start-run", "allow": ["no-run", "planning", "implementation", "pr-review", "post-merge"], "deny": []},
+    {"id": "answer-gate", "action": "answer-gate", "allow": ["no-run", "planning", "implementation", "pr-review", "post-merge"], "deny": []},
+    {"id": "load-skill", "action": "load-skill", "allow": ["no-run", "planning", "implementation", "pr-review", "post-merge"], "deny": []},
+    {"id": "run-command", "action": "run-command", "allow": ["no-run", "planning", "implementation", "pr-review", "post-merge"], "deny": []},
+    {"id": "call-mcp", "action": "call-mcp", "allow": ["no-run", "planning", "implementation", "pr-review", "post-merge"], "deny": []},
+    {"id": "launch-agent", "action": "launch-agent", "allow": ["no-run", "planning", "implementation", "pr-review", "post-merge"], "deny": []},
+    {"id": "read", "action": "read", "allow": ["no-run", "planning", "implementation", "pr-review", "post-merge"], "deny": []},
+    {"id": "manage-session", "action": "manage-session", "allow": ["no-run", "planning", "implementation", "pr-review", "post-merge"], "deny": []},
+    {"id": "submit-prompt", "action": "submit-prompt", "allow": ["no-run", "planning", "implementation", "pr-review", "post-merge"], "deny": []},
+    {"id": "end-turn", "action": "end-turn", "allow": ["no-run", "planning", "implementation", "pr-review", "post-merge"], "deny": []},
+    {"id": "compact", "action": "compact", "allow": ["no-run", "planning", "implementation", "pr-review", "post-merge"], "deny": []},
+    {"id": "observe", "action": "observe", "allow": ["no-run", "planning", "implementation", "pr-review", "post-merge"], "deny": []},
+    {
+      "id": "unknown",
+      "action": "unknown",
+      "allow": ["no-run"],
+      "deny": [
+        {
+          "states": ["planning", "implementation", "pr-review", "post-merge"],
+          "reason": "no rule knows this event or tool, so a run cannot use it.",
+          "clear": "ask the developer to add it to an action in scripts/adp-rules.json by hand."
+        }
+      ]
+    }
+  ]
+}

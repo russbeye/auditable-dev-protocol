@@ -93,6 +93,10 @@ Claude cannot run that command, and the hook refuses it from a headless `claude 
 
 A Phase 4 answer opens the guard only when it starts with the word `yes`. The hook does not judge the rest of the answer. Any other Phase 4 answer, such as a question, is recorded and keeps edits denied. The latest Phase 4 answer counts, so `/adp-sign-off 4 stop` closes the guard again.
 
+Two more forms tell the guard what the run cannot tell it. Type `/adp-sign-off pr` after the pull request opens, and `/adp-sign-off merge` after it merges. Review fixes stay open after the first one. The second one ends the run, so edits outside `.adp/` close until the next run gets its own Phase 4 sign-off.
+
+The rules are data, in `scripts/adp-rules.json`. [`references/action-rules.md`](references/action-rules.md) lists each action, each run state, and what each state allows. After you change a rule by hand, run `node scripts/gen-action-rules.mts` to rewrite that list.
+
 **Install it.** You need Claude Code 2.1.295 or later. An older version has no `onFailure` setting, so a hook that fails there lets the edit through. The sign-off was checked on 2.1.353. If the hook refuses a sign-off that you typed yourself, update Claude Code.
 
 1. Copy the sign-off skill. For every project:
@@ -184,12 +188,18 @@ A Phase 4 answer opens the guard only when it starts with the word `yes`. The ho
 - It acts only in a session that started the protocol. Every other session edits as before, unless the hook script is missing (see *Remove it*).
 - Before the sign-off, writes still pass under `.adp/`, in the session's scratch folder, and in Claude's auto-memory.
 - A sign-off counts for one session. To resume a run in a new session, type `/auditable-dev-protocol` first, because the guard is off until that session loads the protocol. If the run is past Phase 4, then type `/adp-sign-off 4 yes` before the first edit.
-- During a run, it always denies edits to the files that control it: the settings files, the hook script, the sign-off skill, and the record file. Make those changes by hand.
-- It denies the edit when it cannot read its records in `~/.local/state/adp/gate-records.jsonl`.
+- During a run, it always denies edits to the files that control it: the settings files, the hook script, its two rule files, the sign-off skill, and the record file. Make those changes by hand.
+- After `/adp-sign-off merge`, it denies edits outside `.adp/`, session scratch, and auto-memory. For a small edit after the merge, use a session with no run, or start the next run.
+- It denies the call when it cannot read its records in `~/.local/state/adp/gate-records.jsonl`. This also stops skill loads, in every session, until you repair or remove the line that the denial names.
+- It denies the edit during a run when it cannot read its rules. A skill load is then denied in every session, because the hook cannot tell which skill starts a run.
 
 **What it does not do.** It does not check Bash, or any other tool that runs code. Claude can still write a file with `sed -i`, change the record file itself, or type into an interactive session through a tool such as `tmux`. The guard stops a run that drifts past the gate, not one that works around it.
 
 It also does not see a run in a session that never loaded the protocol skill. That happens when Claude only reads `SKILL.md`. It also happens when a run goes on in a new session: after `/clear`, in a fork, from a pasted resume pack, or after a plain "continue the task". Edits there pass with no denial until you type `/auditable-dev-protocol`.
+
+**Update it.** Copy the sign-off skill again, as in step 1. The settings entries stay the same.
+
+**Go back to an older version.** Before you check out a version without `scripts/adp-rules.json`, delete the lines with `"type":"pr-open"` and `"type":"merge"` from `~/.local/state/adp/gate-records.jsonl`. The older hook does not know those lines, and it denies every edit in every session while they are there.
 
 **Remove it.** Delete the two hook entries from the settings file first. Then delete the `adp-sign-off` folder from your skills folder, and `~/.local/state/adp/gate-records.jsonl`.
 
@@ -314,6 +324,7 @@ The Ledger lists every decision on record across every ticket: its confidence, i
 - `scripts/app.html` and `src/app/`: mission control itself, a React app.
 - `src/lib/`: the typed libraries the app, the validator, and the tests share.
 - `scripts/adp-gate-hook.mts` and `skills/adp-sign-off/`: the optional edit guard and its sign-off command.
+- `scripts/adp-rules.json` and `scripts/adp-rules.mts`: the rules of the guard, and the module that checks them. `references/action-rules.md` lists them.
 - `output-styles/adp-base.md`: the optional output style for a run.
 - `packs/`: the resume packs, one `.pack.md` per pack.
 
