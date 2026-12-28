@@ -1,4 +1,5 @@
-/* Claude Code hook that keeps implementation edits behind the Phase 4 gate.
+/* Claude Code hook that holds a run to the rules in adp-rules.json. The rule
+   that people feel most keeps implementation edits behind the Phase 4 gate.
 
    Usage: register it in a settings file, as the README shows. Claude Code
    sends one JSON input on stdin.
@@ -7,42 +8,36 @@
      0  the call may go on
      2  the call is blocked, with the reason on stderr
 
-   One script serves three moments. It records when the protocol skill
-   starts, it records each /adp-sign-off that the developer types, and it
-   decides each Edit, Write, and NotebookEdit call. The decision reads only
-   those records. We never read the transcript or the audit log, because the
-   model writes both.
+   This script owns everything that touches the machine. It keeps the gate
+   records, it finds out which file an edit would really change, and it
+   checks that a person typed a sign-off. adp-rules.mts makes the decision
+   from those facts. We never read the transcript or the audit log, because
+   the model writes both.
 
-   The script imports nothing from this repo, so a broken file elsewhere
-   cannot stop the guard. */
+   Warning: do not import anything from this repo at the top of this file. A
+   broken file would then stop the hook before it runs, and Claude Code would
+   block every edit in every session. We load the rules inside the error
+   handler, where a broken file only stops a run. */
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import type {GateRecord, PathClass, Rules} from "./adp-rules.mts";
 
-const USAGE = "usage: /adp-sign-off <phase 1-9> <answer>";
+const USAGE = "usage: /adp-sign-off <phase 1-9> <answer>, or /adp-sign-off pr after the PR opens, or /adp-sign-off merge after it merges";
 const MAX_ANSWER = 2000;
 
-type GateRecord =
-  | {type: "run-start"; session_id: string; at: string}
-  | {type: "sign-off"; session_id: string; at: string; phase: number; answer: string};
+type RuleModule = typeof import("./adp-rules.mts");
 
 class Blocked extends Error {}
 
 const home = os.homedir();
 const RECORDS = path.join(home, ".local", "state", "adp", "gate-records.jsonl");
+const RULES = path.join(import.meta.dirname, "adp-rules.json");
 
 function text(v: unknown, name: string): string {
   if (typeof v !== "string" || !v) throw new Error(`the hook input has no ${name}`);
   return v;
 }
-
-// A plugin install names the skill with the plugin's prefix.
-const isProtocol = (name: string) => /^\/?(.+:)?auditable-dev-protocol$/.test(name);
-const isSignOff = (name: string) => /^\/?(.+:)?adp-sign-off$/.test(name);
-
-// We do not judge what an answer means. The developer opens the guard with
-// the word yes at the start, and any other answer keeps it closed.
-const opens = (answer: string) => /^yes(?=[\s,.!;:]|$)/i.test(answer);
 
 function append(record: GateRecord){
   fs.mkdirSync(path.dirname(RECORDS), {recursive: true, mode: 0o700});
@@ -63,7 +58,7 @@ function readRecords(): GateRecord[] {
     if (!line) return [];
     let r: any;
     try { r = JSON.parse(line); } catch { r = null; }
-    const known = r?.type === "run-start" || (r?.type === "sign-off" && Number.isInteger(r.phase));
+    const known = ["run-start", "pr-open", "merge"].includes(r?.type) || (r?.type === "sign-off" && Number.isInteger(r.phase));
     if (!known || typeof r.session_id !== "string")
       throw new Error(`${RECORDS} line ${i + 1} is not a gate record. The developer must repair or remove that line`);
     return [r as GateRecord];
@@ -94,19 +89,6 @@ function inside(dir: string, p: string): string[] | null {
   return !rel || path.isAbsolute(rel) || rel.split(path.sep)[0] === ".." ? null : rel.split(path.sep);
 }
 
-// The files that could switch the guard off. No sign-off opens them.
-function isProtected(target: string, root: string): boolean {
-  return [
-    RECORDS,
-    import.meta.filename,
-    ...[home, root].flatMap(dir => [
-      path.join(dir, ".claude", "settings.json"),
-      path.join(dir, ".claude", "settings.local.json"),
-      path.join(dir, ".claude", "skills", "adp-sign-off", "SKILL.md"),
-    ]),
-  ].some(p => real(p) === target);
-}
-
 // Claude Code's temp folder, where each session keeps its scratchpad. On
 // macOS it sits under /tmp, and os.tmpdir() names a different folder there.
 function scratch(): string {
@@ -115,49 +97,67 @@ function scratch(): string {
   return path.join(real(base), uid === undefined ? "claude" : `claude-${uid}`);
 }
 
-// The audit log, session scratch, and auto-memory hold a run's notes and
-// proofs, so they stay open before the gate. We resolve only the parent of
-// .adp and of the scratch folder. Either one swapped for a symlink then
-// stops matching and opens nothing.
-function isNotes(target: string, root: string): boolean {
-  if (inside(path.join(real(root), ".adp"), target)) return true;
-  if (inside(scratch(), target)) return true;
-  const memory = inside(real(path.join(home, ".claude", "projects")), target);
-  return !!memory && memory.length > 2 && memory[1] === "memory";
+// What each base name in a path pattern stands for. We resolve the base and
+// not the names after it. A .adp folder swapped for a symlink then stops
+// matching and opens nothing.
+function base(name: string, root: string): string {
+  switch (name){
+    case "root": return real(root);
+    case "home": return real(home);
+    case "projects": return real(path.join(home, ".claude", "projects"));
+    case "scratch": return scratch();
+    case "scripts": return import.meta.dirname;
+    case "records": return RECORDS;
+    default: throw new Error(`the rules name an unknown folder {${name}}`);
+  }
 }
 
-function guard(input: any, session: string){
-  const records = readRecords().filter(r => r.session_id === session);
-  const start = records.findLastIndex(r => r.type === "run-start");
-  if (start < 0) return;
+function fits(pattern: string, target: string, root: string): boolean {
+  const [first, ...rest] = pattern.split("/");
+  const dir = base(first.slice(1, -1), root);
+  // A pattern without "/**" is one file. That file may itself be a symlink,
+  // so we compare the place where it really is.
+  if (rest.at(-1) !== "**") return real(path.join(dir, ...rest)) === target;
+  const names = rest.slice(0, -1);
+  const below = inside(dir, target);
+  return !!below && below.length > names.length && names.every((n, i) => n === "*" || n === below[i]);
+}
 
-  const given = text(input.tool_input?.[input.tool_name === "NotebookEdit" ? "notebook_path" : "file_path"], "target path");
+function pathClass(rules: Rules, given: string, root: string): PathClass {
   // The kernel resolves ".." after it follows a symlink, and path.resolve
   // does so before. We refuse the paths where the two could disagree.
-  if (!path.isAbsolute(given) || given.split(/[\\/]/).includes(".."))
-    throw new Blocked(`the target must be an absolute path with no ".." in it.\nDenied: ${given}\nTo clear this, send the same edit with the full path.`);
-
-  const root = text(process.env.CLAUDE_PROJECT_DIR || input.cwd, "cwd");
+  if (!path.isAbsolute(given) || given.split(/[\\/]/).includes("..")) return "malformed";
   const target = real(given);
-  if (isProtected(target, root))
-    throw new Blocked(`this file controls the guard, and no sign-off opens it.\nDenied: ${given}\nTo clear this, ask the developer to make the change by hand.`);
-  if (isNotes(target, root)) return;
-  // The latest Phase 4 answer decides, so the developer can also close the guard.
-  const last = records.slice(start).findLast(r => r.type === "sign-off" && r.phase === 4);
-  if (last?.type === "sign-off" && opens(last.answer)) return;
-  throw new Blocked(`no edit outside .adp/ until a person confirms the Phase 4 gate.
-Denied: ${given}
-To clear this, ask the Phase 4 gate question, then ask the developer to type \`/adp-sign-off 4 yes\`. Only an answer that starts with the word yes opens the guard.
-Do not make the same change through Bash or another tool. That breaks the same rule.`);
+  return rules.pathClasses.find(c => c.paths.some(p => fits(p, target, root)))?.id ?? "source";
 }
 
-function signOff(args: unknown, session: string, at: string){
+async function loadRules(): Promise<{lib: RuleModule; rules: Rules}> {
+  try {
+    const lib = await import("./adp-rules.mts");
+    return {lib, rules: lib.loadRules(fs.readFileSync(RULES, "utf8"))};
+  } catch (e: any) {
+    throw new Blocked(`the rules cannot be read, so the call is denied.\n${e?.message ?? e}.\nTo clear this, ask the developer to restore ${RULES} and adp-rules.mts beside it.`);
+  }
+}
+
+function signOff(args: unknown, session: string, at: string, {lib, rules}: {lib: RuleModule; rules: Rules}, state: string){
   // A headless run expands the command too, so the model could sign off its
   // own session with claude -p. Claude Code sets this variable itself and
   // overwrites a caller's value. A missing value counts as unattended.
   if (process.env.CLAUDE_CODE_SESSION_ATTENDED !== "1")
     throw new Blocked("no sign-off recorded. A person must type it in an interactive Claude Code session, and this session is not marked as one.");
-  const m = /^([1-9])(?:\s+([\s\S]*))?$/.exec(typeof args === "string" ? args.trim() : "");
+  const given = typeof args === "string" ? args.trim() : "";
+  const form = given.toLowerCase();
+  if (form === "pr" || form === "merge"){
+    const record: GateRecord = {type: form === "pr" ? "pr-open" : "merge", session_id: session, at};
+    // A mark that changes nothing would look as if it had worked.
+    if (lib.nextState(rules, state, record) === state){
+      const from = rules.transitions.filter(t => t.record === record.type).flatMap(t => t.from).join(" or ");
+      throw new Blocked(`nothing recorded. This session is in the state ${state}, and /adp-sign-off ${form} counts only in the state ${from}.`);
+    }
+    return append(record);
+  }
+  const m = /^([1-9])(?:\s+([\s\S]*))?$/.exec(given);
   if (!m) throw new Blocked(`no sign-off recorded. ${USAGE}`);
   const answer = m[2] ?? "";
   // A cut answer would not be verbatim, so we refuse a long one whole.
@@ -165,26 +165,34 @@ function signOff(args: unknown, session: string, at: string){
   append({type: "sign-off", session_id: session, at, phase: Number(m[1]), answer});
 }
 
-function run(input: any){
+async function run(input: any){
   const event = text(input?.hook_event_name, "hook_event_name");
   const session = text(input.session_id, "session_id");
   const at = new Date().toISOString();
-  if (event === "UserPromptExpansion"){
-    const name = text(input.command_name, "command_name");
-    if (isProtocol(name)) append({type: "run-start", session_id: session, at});
-    else if (isSignOff(name)) signOff(input.command_args, session, at);
-  } else if (event === "PreToolUse"){
-    const tool = text(input.tool_name, "tool_name");
-    if (tool === "Skill"){
-      if (isProtocol(text(input.tool_input?.skill, "skill name"))) append({type: "run-start", session_id: session, at});
-    } else if (["Edit", "Write", "NotebookEdit"].includes(tool)) guard(input, session);
+  const records = readRecords().filter(r => r.session_id === session);
+  // Outside a run every tool call passes, so we let it go before we load the
+  // rules. A broken rule file then stops no edit outside a run. A skill call
+  // goes on, because it can start a run.
+  if (event === "PreToolUse" && input.tool_name !== "Skill" && !records.some(r => r.type === "run-start")) return;
+
+  const loaded = await loadRules();
+  const {lib, rules} = loaded;
+  const state = lib.stateOf(rules, records);
+  const {action, target} = lib.classify(rules, input);
+  const kind = target === undefined ? undefined : pathClass(rules, target, text(process.env.CLAUDE_PROJECT_DIR || input.cwd, "cwd"));
+  const d = lib.decide(rules, action, kind, state);
+  if (!d.allow){
+    const what = target ?? [event, input.tool_name].filter(Boolean).join(" ");
+    throw new Blocked(`${d.reason}\nDenied: ${what}\nRule: ${d.rule}, in the state ${state}\nTo clear this, ${d.clear}`);
   }
+  if (action === "start-run") append({type: "run-start", session_id: session, at});
+  if (action === "answer-gate") signOff(input.command_args, session, at, loaded, state);
 }
 
 // Claude Code blocks a call only on exit 2, and any other failure lets the
 // call through. So every error in here ends in exit 2.
 try {
-  run(JSON.parse(fs.readFileSync(0, "utf8")));
+  await run(JSON.parse(fs.readFileSync(0, "utf8")));
 } catch (e: any) {
   const reason = e instanceof Blocked ? e.message
     : `the gate state cannot be read, so the call is denied.\n${e?.message ?? e}.\nTo clear this, ask the developer to fix the cause.`;

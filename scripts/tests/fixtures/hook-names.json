@@ -1,0 +1,20 @@
+{
+  "source": "The hooks reference and the tools reference at code.claude.com/docs, read on 2026-12-27",
+  "events": [
+    "SessionStart", "Setup", "UserPromptSubmit", "UserPromptExpansion", "PreSkillShellCommand", "PreToolUse", "PermissionRequest",
+    "PermissionDenied", "PostToolUse", "PostToolUseFailure", "PostToolBatch", "Notification", "MessageDisplay", "SubagentStart",
+    "SubagentStop", "TaskCreated", "TaskCompleted", "Stop", "StopFailure", "Interrupt", "TeammateIdle", "InstructionsLoaded",
+    "ConfigChange", "CwdChanged", "DirectoryAdded", "FileChanged", "WorktreeCreate", "WorktreeRemove", "PreCompact", "PostCompact",
+    "PreModelSwitch", "PostModelSwitch", "Elicitation", "ElicitationResult", "SessionEnd"
+  ],
+  "tools": [
+    "Agent", "Artifact", "AskUserQuestion", "Bash", "CodeHost", "CronCreate", "CronDelete", "CronList", "Edit", "EndConversation",
+    "EnterPlanMode", "EnterWorktree", "ExitPlanMode", "ExitWorktree", "Glob", "Grep", "ListAgents", "ListConnectors",
+    "ListMcpResourcesTool", "ListPlugins", "ListSkills", "LSP", "McpEvents", "Monitor", "NotebookEdit", "PowerShell",
+    "PushNotification", "Read", "ReadMcpResourceTool", "ReadNotifications", "RemoteTrigger", "REPL", "ReportFindings",
+    "ScheduleWakeup", "SearchMcpRegistry", "SearchPlugins", "SearchSkills", "SendFeedback", "SendMessage", "SendUserFile",
+    "ShareOnboardingGuide", "Skill", "SubagentHandback", "SuggestConnectors", "SuggestPluginInstall", "SuggestSkills", "TaskCreate",
+    "TaskGet", "TaskList", "TaskOutput", "TaskStop", "TaskUpdate", "TodoWrite", "ToolSearch", "WaitForMcpServers", "WebFetch",
+    "WebSearch", "Workflow", "Write"
+  ]
+}
