@@ -110,8 +110,12 @@ function checkInputs(r: Rules){
     ["edit-file", "PreToolUse", "NotebookEdit", {notebook_path: "/x"}],
   ];
   for (const [action, hook_event_name, name, tool_input] of needs){
-    const got = classify(r, {hook_event_name, tool_name: name, command_name: name, tool_input}).action;
     const what = [hook_event_name, name, (tool_input as any).skill].filter(Boolean).join(" ");
+    // We check the path field first. classify would report a wrong one as a
+    // fault of the hook input, and the fault is in the rule file.
+    const field = r.actions.flatMap(a => a.match).find(m => m.path && m.tools?.includes(name))?.path;
+    check(!field || field in tool_input, `${action} must own ${what}, which has no field ${field}`);
+    const got = classify(r, {hook_event_name, tool_name: name, command_name: name, tool_input}).action;
     check(got === action, `${action} must own ${what}, which goes to ${got}`);
   }
 }
