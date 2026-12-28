@@ -295,6 +295,22 @@ test.runIf(POSIX)("a symlink inside .adp/ gets the decision of the old guard", (
   }
 });
 
+// People keep their settings file in a dotfiles repo and link to it. An edit
+// of the real file changes the settings, wherever that file is.
+test.runIf(POSIX).each(["dotfiles", ".adp"])("a settings file that links into %s stays closed at its real place, as in the old guard", folder => {
+  save(SEQUENCES.implementation);
+  const place = path.join(root, folder, "settings.json"), link = path.join(home, ".claude", "settings.json");
+  for (const f of [place, link]) fs.mkdirSync(path.dirname(f), {recursive: true});
+  fs.writeFileSync(place, "{}");
+  fs.symlinkSync(place, link);
+  for (const f of [place, link]){
+    const [old, now] = [OLD_HOOK, HOOK].map(h => send(h, edit(f)));
+    assert.equal(old.status, 2);
+    assert.equal(now.status, 2);
+    assert.match(now.stderr, /Rule: edit-control-file/);
+  }
+});
+
 test("the copy of the old guard still is the old guard", () => {
   assert.match(read(FIXTURES, "gate-hook-839f600.mts"), /The script imports nothing from this repo/);
   assert.doesNotMatch(read(FIXTURES, "gate-hook-839f600.mts"), /adp-rules/);

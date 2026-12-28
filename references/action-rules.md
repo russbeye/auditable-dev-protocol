@@ -38,12 +38,31 @@ A session keeps its state until one of these records changes it.
 
 An edit also has the class of the file that it would change. A file takes the first class that fits.
 
-| Class | Files | Paths |
-| --- | --- | --- |
-| `malformed` | A relative path, or a path with a ".." segment. | none |
-| `control` | A file that could switch the guard off. | `{records}`, `{scripts}/adp-gate-hook.mts`, `{scripts}/adp-rules.mts`, `{scripts}/adp-rules.json`, `{home}/.claude/settings.json`, `{home}/.claude/settings.local.json`, `{home}/.claude/skills/adp-sign-off/SKILL.md`, `{root}/.claude/settings.json`, `{root}/.claude/settings.local.json`, `{root}/.claude/skills/adp-sign-off/SKILL.md` |
-| `notes` | The audit log, session scratch, and auto-memory. | `{root}/.adp/**`, `{scratch}/**`, `{projects}/*/memory/**` |
-| `source` | Every other file. | none |
+| Class | Files |
+| --- | --- |
+| `malformed` | A relative path, or a path with a ".." segment. |
+| `control` | A file that could switch the guard off. |
+| `notes` | The audit log, session scratch, and auto-memory. |
+| `source` | Every other file. |
+
+The paths of `control`:
+
+- `{records}`
+- `{scripts}/adp-gate-hook.mts`
+- `{scripts}/adp-rules.mts`
+- `{scripts}/adp-rules.json`
+- `{home}/.claude/settings.json`
+- `{home}/.claude/settings.local.json`
+- `{home}/.claude/skills/adp-sign-off/SKILL.md`
+- `{root}/.claude/settings.json`
+- `{root}/.claude/settings.local.json`
+- `{root}/.claude/skills/adp-sign-off/SKILL.md`
+
+The paths of `notes`:
+
+- `{root}/.adp/**`
+- `{scratch}/**`
+- `{projects}/*/memory/**`
 
 ## Rules
 

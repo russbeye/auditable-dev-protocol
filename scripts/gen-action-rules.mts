@@ -45,7 +45,9 @@ ${table(["Action", "What it does", "Hook input"], r.actions.map(a => [code(a.id)
 
 An edit also has the class of the file that it would change. A file takes the first class that fits.
 
-${table(["Class", "Files", "Paths"], r.pathClasses.map(c => [code(c.id), c.means, codes(c.paths) || "none"]))}
+${table(["Class", "Files"], r.pathClasses.map(c => [code(c.id), c.means]))}
+
+${r.pathClasses.filter(c => c.paths.length).map(c => `The paths of ${code(c.id)}:\n\n${c.paths.map(p => `- ${code(p)}`).join("\n")}`).join("\n\n")}
 
 ## Rules
 
