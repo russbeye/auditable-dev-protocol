@@ -97,10 +97,30 @@ function checkLock(r: Rules){
   }
 }
 
+/* The hook records a run and a sign-off by the name of their actions, and the
+   lock acts on edit-file. An input that lost its action would fall to a wider
+   one that always allows. So we classify each input that the lock needs. */
+function checkInputs(r: Rules){
+  const needs: [string, string, string, object][] = [
+    ["start-run", "PreToolUse", "Skill", {skill: "auditable-dev-protocol"}],
+    ["start-run", "UserPromptExpansion", "auditable-dev-protocol", {}],
+    ["answer-gate", "UserPromptExpansion", "adp-sign-off", {}],
+    ["edit-file", "PreToolUse", "Edit", {file_path: "/x"}],
+    ["edit-file", "PreToolUse", "Write", {file_path: "/x"}],
+    ["edit-file", "PreToolUse", "NotebookEdit", {notebook_path: "/x"}],
+  ];
+  for (const [action, hook_event_name, name, tool_input] of needs){
+    const got = classify(r, {hook_event_name, tool_name: name, command_name: name, tool_input}).action;
+    const what = [hook_event_name, name, (tool_input as any).skill].filter(Boolean).join(" ");
+    check(got === action, `${action} must own ${what}, which goes to ${got}`);
+  }
+}
+
 /* Reads the rule file and refuses one that is not complete. Each action and
    path class must have exactly one rule, and each rule must name every state
    once. So no decision depends on the order of the file, and no case falls
-   through to a default. The transitions must keep the lock on edits. */
+   through to a default. The inputs that the lock needs must keep their
+   actions, and the transitions must keep the lock on edits. */
 function loadRules(source: string): Rules {
   const r = JSON.parse(source);
   const parts = ["pathClasses", "states", "transitions", "actions", "rules"];
@@ -191,6 +211,7 @@ function loadRules(source: string): Rules {
   const need = actions.flatMap(a => a.match.some(m => m.path) ? PATH_CLASSES.map(c => ruleKey(a.id, c)) : [ruleKey(a.id)]);
   for (const k of need) check(have.includes(k), `no rule covers ${k}`);
   for (const k of have) check(need.includes(k), `a rule covers ${k}, which cannot happen`);
+  checkInputs(r);
   checkLock(r);
   return r;
 }
