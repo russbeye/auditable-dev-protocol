@@ -79,10 +79,28 @@ const ruleKey = (action: string, path?: string) => path ? `${action} on ${path}`
 // for everything below. A pattern has no other form, so it stays easy to read.
 const PATTERN = /^\{(root|home|scratch|projects|records|scripts)\}(\/(\*|[\w.-]+))*(\/\*\*)?$/;
 
+/* A record with no transition leaves the state as it was. A forgotten
+   transition could therefore leave edits open, and nobody would see it. So we
+   try every record in every state. Only a Phase 4 yes may open edits. A run
+   start, any other Phase 4 answer, and a merge must each close them. */
+function checkLock(r: Rules){
+  const at = "", session_id = "";
+  const signs = [1, 2, 3, 4, 5, 6, 7, 8, 9].flatMap(phase => ["yes", "other"].map(answer => ({type: "sign-off" as const, session_id, at, phase, answer})));
+  const plain = (["run-start", "pr-open", "merge"] as const).map(type => ({type, session_id, at}));
+  const open = (state: string) => state !== NO_RUN && decide(r, "edit-file", "source", state).allow;
+  for (const {id} of r.states) for (const record of [...plain, ...signs]){
+    const name = record.type === "sign-off" ? `sign-off ${record.phase} ${record.answer}` : record.type;
+    const to = nextState(r, id, record);
+    check(name !== "run-start" || to !== NO_RUN, `a run start in ${id} leaves the session in ${NO_RUN}`);
+    check(!open(to) || !["run-start", "sign-off 4 other", "merge"].includes(name), `${name} in ${id} leaves edits open`);
+    check(!open(to) || open(id) || name === "sign-off 4 yes", `${name} in ${id} opens edits`);
+  }
+}
+
 /* Reads the rule file and refuses one that is not complete. Each action and
    path class must have exactly one rule, and each rule must name every state
    once. So no decision depends on the order of the file, and no case falls
-   through to a default. */
+   through to a default. The transitions must keep the lock on edits. */
 function loadRules(source: string): Rules {
   const r = JSON.parse(source);
   const parts = ["pathClasses", "states", "transitions", "actions", "rules"];
@@ -173,6 +191,7 @@ function loadRules(source: string): Rules {
   const need = actions.flatMap(a => a.match.some(m => m.path) ? PATH_CLASSES.map(c => ruleKey(a.id, c)) : [ruleKey(a.id)]);
   for (const k of need) check(have.includes(k), `no rule covers ${k}`);
   for (const k of have) check(need.includes(k), `a rule covers ${k}, which cannot happen`);
+  checkLock(r);
   return r;
 }
 
